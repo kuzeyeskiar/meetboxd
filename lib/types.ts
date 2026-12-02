@@ -1,0 +1,161 @@
+/**
+ * Core domain types for Meetboxd.
+ * These mirror the Supabase schema in `supabase/schema.sql` so the data layer
+ * can move from localStorage to Postgres without touching UI code.
+ */
+
+export type Locale = "en" | "tr";
+
+/** Seed content is bilingual; user-written content is a plain string. */
+export type LocalizedText = string | { en: string; tr: string };
+
+export type Mode = "date" | "buddy" | "both";
+
+export type GenreId =
+  | "drama"
+  | "romance"
+  | "scifi"
+  | "horror"
+  | "thriller"
+  | "comedy"
+  | "animation"
+  | "crime"
+  | "fantasy"
+  | "mystery"
+  | "war"
+  | "western"
+  | "musical"
+  | "documentary"
+  | "experimental";
+
+export type EraId = "classic" | "newwaves" | "eighties" | "millennium" | "contemporary";
+
+export type VibeId =
+  | "slow"
+  | "neon"
+  | "unsettling"
+  | "romantic"
+  | "cerebral"
+  | "cozy"
+  | "maximalist"
+  | "melancholy";
+
+export type PosterMotif = "sun" | "split" | "bands" | "grid" | "diagonal" | "frame" | "orbit" | "stack";
+
+export interface FilmPalette {
+  bg: string;
+  fg: string;
+  accent: string;
+}
+
+export interface Film {
+  /** Catalog slug (e.g. `in-the-mood-for-love`) or `tmdb-<id>` for live results. */
+  id: string;
+  title: string;
+  year: number;
+  director: string;
+  genres: GenreId[];
+  runtime?: number;
+  country?: string;
+  palette: FilmPalette;
+  motif: PosterMotif;
+  posterUrl?: string;
+  tmdbId?: number;
+}
+
+export interface RatedFilm {
+  film: Film;
+  /** 0.5 – 5 in half-star increments. */
+  rating: number;
+}
+
+export interface DoubleFeaturePick {
+  film: Film;
+  note?: LocalizedText;
+}
+
+export interface Profile {
+  id: string;
+  displayName: string;
+  username: string;
+  age: number;
+  city: string;
+  letterboxd?: string;
+  bio: LocalizedText;
+  mode: Mode;
+  favorites: Film[];
+  directors: string[];
+  genres: GenreId[];
+  hotTake?: LocalizedText;
+  lastWatched?: RatedFilm;
+  doubleFeature?: DoubleFeaturePick;
+  topFive?: Film[];
+  eras?: EraId[];
+  vibes?: VibeId[];
+  /** Hex used for the monogram avatar. */
+  accent: string;
+  createdAt: string;
+  /** Demo-only voice hints used by the simulated chat. */
+  persona?: Persona;
+}
+
+export interface Persona {
+  /** How likely (0–1) this person is to like you back in demo mode, before compatibility. */
+  warmth: number;
+  /** Short signature lines used by the simulated chat. */
+  lines: { en: string[]; tr: string[] };
+}
+
+export type SwipeAction = "like" | "pass" | "super";
+
+export interface Swipe {
+  profileId: string;
+  action: SwipeAction;
+  at: string;
+}
+
+export interface Match {
+  id: string;
+  profileId: string;
+  createdAt: string;
+  score: number;
+  /** Who initiated — `super` means it came from a Double Feature invite. */
+  via: SwipeAction;
+  lastReadAt: string;
+}
+
+export type MessageKind = "text" | "film";
+
+export interface Message {
+  id: string;
+  matchId: string;
+  from: "me" | "them";
+  kind: MessageKind;
+  text?: string;
+  film?: Film;
+  at: string;
+}
+
+export interface Filters {
+  mode: "any" | Mode;
+  genres: GenreId[];
+  minScore: number;
+  eras: EraId[];
+  vibes: VibeId[];
+}
+
+export const DEFAULT_FILTERS: Filters = {
+  mode: "any",
+  genres: [],
+  minScore: 0,
+  eras: [],
+  vibes: [],
+};
+
+export interface Snapshot {
+  profile: Profile | null;
+  swipes: Swipe[];
+  matches: Match[];
+  messages: Message[];
+  filters: Filters;
+}

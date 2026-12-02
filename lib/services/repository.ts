@@ -1,0 +1,27 @@
+import type { Filters, Match, Message, Profile, Snapshot, Swipe } from "../types";
+
+/**
+ * The single seam between UI state and persistence.
+ *
+ * `LocalRepository` (default) keeps everything in localStorage and simulates the
+ * other side of the app. `SupabaseRepository` talks to the schema in
+ * `supabase/schema.sql`. UI code only ever sees this interface.
+ */
+export interface MeetboxdRepository {
+  readonly kind: "local" | "supabase";
+  /** True when the other side of conversations is simulated (demo mode). */
+  readonly simulated: boolean;
+
+  load(): Promise<Snapshot>;
+  listCandidates(): Promise<Profile[]>;
+  saveProfile(profile: Profile): Promise<Profile>;
+  /** Persist a swipe; resolves to a Match when the like is mutual. */
+  recordSwipe(swipe: Swipe, context: { me: Profile; them: Profile; score: number }): Promise<Match | null>;
+  sendMessage(message: Message): Promise<void>;
+  markRead(matchId: string, at: string): Promise<void>;
+  saveFilters(filters: Filters): Promise<void>;
+  resetSwipes(scope: "all" | "passes"): Promise<void>;
+  clearAll(): Promise<void>;
+  /** Live inbound messages (Supabase realtime). Returns an unsubscribe fn. */
+  subscribe?(onMessage: (message: Message) => void): () => void;
+}
