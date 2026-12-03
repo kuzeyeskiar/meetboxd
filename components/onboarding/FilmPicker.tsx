@@ -1,18 +1,19 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { useDebounced } from "@/lib/hooks";
 import { useI18n } from "@/lib/i18n";
-import { enrichFilm, isTmdbEnabled, searchCatalog, searchFilms } from "@/lib/tmdb";
+import { searchCatalog, searchFilms, type CinemaSource } from "@/lib/tmdb";
 import type { Film } from "@/lib/types";
 import { cn, filmKey } from "@/lib/utils";
 import { IconCheck, IconSearch, IconX } from "../ui/Icons";
 import { Poster } from "../ui/Poster";
+import { FilmRating } from "../ui/primitives";
 
 /**
- * Searchable film grid. Live TMDB results when a key is configured,
- * otherwise the built-in catalog.
+ * Searchable poster grid. Any film on IMDb (or TMDB, when the server has a
+ * key) can be found and picked; results come back with real posters and are
+ * merged with the curated catalog. Offline, it searches the catalog.
  */
 export function FilmPicker({
   onSelect,
@@ -29,15 +30,9 @@ export function FilmPicker({
 }) {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
-  const q = useDebounced(query, 220);
-  const [result, setResult] = useState<{ query: string; films: Film[]; source: "tmdb" | "catalog" }>(() => ({
-    query: "",
-    films: searchCatalog(""),
-    source: "catalog",
-  }));
-  const { films: results, source } = result;
+  const q = useDebounced(query.trim(), 240);
+  const [result, setResult] = useState<{ query: string; films: Film[]; source: CinemaSource }>(() => ({ query: "", films: searchCatalog(""), source: "catalog" }));
   const loading = result.query !== q;
-  const [busyId, setBusyId] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const selectedKeys = new Set(selected.map(filmKey));
 
@@ -53,16 +48,8 @@ export function FilmPicker({
     return () => ctrl.abort();
   }, [q]);
 
-  const choose = async (f: Film) => {
-    if (f.tmdbId && !f.director) {
-      setBusyId(f.id);
-      const full = await enrichFilm(f);
-      setBusyId(null);
-      onSelect(full);
-    } else onSelect(f);
-  };
-
   const showSuggestions = !query && suggestions && suggestions.length > 0;
+  const sourceLabel = result.source === "tmdb" ? t.onboarding.sourceTmdb : result.source === "imdb" ? t.onboarding.sourceImdb : t.onboarding.sourceCatalog;
 
   return (
     <div className="flex flex-col gap-4">
@@ -74,67 +61,68 @@ export function FilmPicker({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t.onboarding.searchFilms}
           aria-label={t.onboarding.searchFilms}
-          className="field h-12 pr-10 pl-10"
+          className="field h-12 pr-11 pl-10"
           type="search"
           enterKeyHint="search"
+          autoComplete="off"
+          spellCheck={false}
         />
         {query && (
-          <button type="button" onClick={() => setQuery("")} aria-label={t.common.clear} className="absolute top-1/2 right-2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-mist hover:text-paper">
+          <button type="button" onClick={() => setQuery("")} aria-label={t.common.clear} className="press absolute top-1/2 right-1 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-mist hover:text-paper">
             <IconX size={16} />
           </button>
         )}
       </div>
-      <div className="flex items-center justify-between text-[11px] text-dim">
+      <div className="flex items-center justify-between gap-3 text-[12px] text-dim">
         <span>{t.onboarding.searchHint}</span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className={cn("h-1.5 w-1.5 rounded-full", isTmdbEnabled() && source === "tmdb" ? "bg-green" : "bg-mist/50", loading && "animate-pulse")} />
-          {isTmdbEnabled() ? t.onboarding.tmdbLive : t.onboarding.tmdbOffline}
+        <span className="inline-flex shrink-0 items-center gap-1.5" aria-live="polite">
+          <span className={cn("h-1.5 w-1.5 rounded-full", result.source === "catalog" ? "bg-mist/50" : "bg-amber", loading && q && "animate-pulse")} />
+          {loading && q ? t.onboarding.searching : sourceLabel}
         </span>
       </div>
 
       {showSuggestions && (
         <div>
-          {suggestionsLabel && <p className="eyebrow mb-2.5">{suggestionsLabel}</p>}
-          <Grid films={suggestions} selectedKeys={selectedKeys} busyId={busyId} onChoose={choose} />
-          <div className="my-5 h-px bg-line" />
+          {suggestionsLabel && <p className="mb-3 text-[13px] font-medium text-paper">{suggestionsLabel}</p>}
+          <Grid films={suggestions} selectedKeys={selectedKeys} onChoose={onSelect} />
+          <div className="hairline-t my-6" />
         </div>
       )}
 
-      {results.length ? (
-        <Grid films={results} selectedKeys={selectedKeys} busyId={busyId} onChoose={choose} />
+      {result.films.length ? (
+        <div className={cn("transition-opacity duration-200", loading && q ? "opacity-55" : "opacity-100")}>
+          <Grid films={result.films} selectedKeys={selectedKeys} onChoose={onSelect} />
+        </div>
       ) : (
-        <p className="py-10 text-center text-sm text-mist">{t.onboarding.noResults}</p>
+        <p className="py-12 text-center text-[14px] text-mist">{loading ? t.onboarding.searching : t.onboarding.noResults}</p>
       )}
     </div>
   );
 }
 
-function Grid({ films, selectedKeys, busyId, onChoose }: { films: Film[]; selectedKeys: Set<string>; busyId: string | null; onChoose: (f: Film) => void }) {
+function Grid({ films, selectedKeys, onChoose }: { films: Film[]; selectedKeys: Set<string>; onChoose: (f: Film) => void }) {
   return (
-    <ul className="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-4">
-      {films.map((f, i) => {
+    <ul className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4">
+      {films.map((f) => {
         const isSelected = selectedKeys.has(filmKey(f));
         return (
-          <motion.li key={f.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.015 }}>
-            <button
-              type="button"
-              onClick={() => onChoose(f)}
-              aria-pressed={isSelected}
-              className="group block w-full text-left"
-            >
-              <div className={cn("relative rounded-lg transition-transform duration-200 group-hover:-translate-y-0.5", isSelected && "ring-2 ring-green ring-offset-2 ring-offset-ink-2")}>
-                <Poster film={f} rounded="rounded-lg" />
+          <li key={f.id}>
+            <button type="button" onClick={() => onChoose(f)} aria-pressed={isSelected} className="group press block w-full text-left">
+              <div className={cn("relative rounded-md transition-shadow duration-200", isSelected && "ring-2 ring-amber ring-offset-2 ring-offset-ink-2")}>
+                <Poster film={f} sizes="(min-width: 640px) 120px, 30vw" />
                 {isSelected && (
-                  <span className="absolute top-1.5 right-1.5 grid h-6 w-6 place-items-center rounded-full bg-green text-ink">
-                    <IconCheck size={14} strokeWidth={3} />
+                  <span className="absolute top-1.5 right-1.5 grid h-6 w-6 place-items-center rounded-full bg-amber text-ink shadow">
+                    <IconCheck size={13} />
                   </span>
                 )}
-                {busyId === f.id && <span className="absolute inset-0 animate-pulse rounded-lg bg-black/40" />}
               </div>
-              <div className="mt-1.5 line-clamp-2 text-[12px] leading-tight font-medium text-paper">{f.title}</div>
-              <div className="text-[11px] text-dim tabular-nums">{f.year}</div>
+              <div className="mt-2 line-clamp-2 text-[12.5px] leading-tight text-paper">{f.title}</div>
+              <div className="mt-0.5 flex items-baseline gap-1.5 text-[11.5px] text-dim tabular-nums">
+                {f.year}
+                <FilmRating film={f} className="text-mist" />
+              </div>
             </button>
-          </motion.li>
+          </li>
         );
       })}
     </ul>

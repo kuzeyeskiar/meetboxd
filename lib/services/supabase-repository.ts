@@ -26,7 +26,7 @@ interface ProfileRow {
   double_feature: Profile["doubleFeature"] | null;
   eras: NonNullable<Profile["eras"]>;
   vibes: NonNullable<Profile["vibes"]>;
-  accent: string;
+  photo_url: string | null;
   created_at: string;
 }
 
@@ -71,7 +71,7 @@ const toProfile = (r: ProfileRow): Profile => ({
   doubleFeature: r.double_feature ?? undefined,
   eras: r.eras,
   vibes: r.vibes,
-  accent: r.accent,
+  photo: r.photo_url ?? undefined,
   createdAt: r.created_at,
 });
 
@@ -95,7 +95,7 @@ const fromProfile = (p: Profile, uid: string) => ({
   double_feature: p.doubleFeature ? { film: p.doubleFeature.film, note: plain(p.doubleFeature.note) ?? undefined } : null,
   eras: p.eras ?? [],
   vibes: p.vibes ?? [],
-  accent: p.accent,
+  photo_url: p.photo ?? null,
 });
 
 export class SupabaseRepository implements MeetboxdRepository {

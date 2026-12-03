@@ -40,27 +40,27 @@ export type VibeId =
   | "maximalist"
   | "melancholy";
 
-export type PosterMotif = "sun" | "split" | "bands" | "grid" | "diagonal" | "frame" | "orbit" | "stack";
-
-export interface FilmPalette {
-  bg: string;
-  fg: string;
-  accent: string;
-}
-
 export interface Film {
-  /** Catalog slug (e.g. `in-the-mood-for-love`) or `tmdb-<id>` for live results. */
+  /** Catalog slug (e.g. `in-the-mood-for-love`), `imdb-tt…` or `tmdb-<id>` for live results. */
   id: string;
   title: string;
   year: number;
+  /** Empty when the source doesn't know it yet (IMDb suggestions carry cast, not crew). */
   director: string;
   genres: GenreId[];
   runtime?: number;
   country?: string;
-  palette: FilmPalette;
-  motif: PosterMotif;
+  /** Full-size poster on a CDN that resizes on the fly (IMDb/Amazon, TMDB). */
   posterUrl?: string;
+  /** `tt…` */
+  imdbId?: string;
+  /** IMDb user rating, 1–10. */
+  imdbRating?: number;
   tmdbId?: number;
+  /** TMDB vote average, 1–10 (live TMDB results only). */
+  tmdbRating?: number;
+  /** Top-billed cast, from IMDb's suggestion index. */
+  cast?: string;
 }
 
 export interface RatedFilm {
@@ -92,8 +92,8 @@ export interface Profile {
   topFive?: Film[];
   eras?: EraId[];
   vibes?: VibeId[];
-  /** Hex used for the monogram avatar. */
-  accent: string;
+  /** Portrait photo URL (Unsplash CDN for seeds, a downscaled data URL for uploads). */
+  photo?: string;
   createdAt: string;
   /** Demo-only voice hints used by the simulated chat. */
   persona?: Persona;

@@ -1,16 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import "@fontsource/instrument-serif/400.css";
 import "@fontsource/instrument-serif/400-italic.css";
-import "@fontsource-variable/inter";
+import "@fontsource-variable/geist";
 import "./globals.css";
-import { Splash } from "@/components/layout/Splash";
-import { ClientRoot } from "@/components/providers";
+import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {
-  title: "Meetboxd — Find someone whose Four Favorites rhyme with yours",
-  description:
-    "A social discovery app for cinephiles. Match on your Four Favorites, directors and hot takes — for dates or film buddies.",
+  title: "Meetboxd. Find someone whose Four Favorites rhyme with yours",
+  description: "A social discovery app for cinephiles. Match on your Four Favorites, directors and hot takes, for dates or film buddies.",
   applicationName: "Meetboxd",
   openGraph: {
     title: "Meetboxd",
@@ -20,19 +18,23 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#111519",
+  themeColor: "#0B0E11",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  colorScheme: "dark",
 };
 
+/**
+ * The root layout always renders `{children}`: browser-only screens gate
+ * themselves with <Screen> inside their own segment, so every route can be
+ * prerendered and validated for instant navigation.
+ */
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="grain min-h-full">
-        <Suspense fallback={<Splash />}>
-          <ClientRoot>{children}</ClientRoot>
-        </Suspense>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

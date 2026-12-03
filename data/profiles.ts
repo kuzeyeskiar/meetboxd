@@ -1,6 +1,9 @@
 import type { Profile } from "@/lib/types";
 import { film } from "./films";
 
+/** Unsplash portrait on the imgix CDN; `lib/images.ts` adds crop + size params. */
+const portrait = (id: string) => `https://images.unsplash.com/photo-${id}`;
+
 /**
  * Fourteen seed cinephiles so Discover is never empty.
  * Content is bilingual; persona lines drive the demo chat simulator.
@@ -14,7 +17,7 @@ export const SEED_PROFILES: Profile[] = [
     age: 27,
     city: "Istanbul",
     mode: "both",
-    accent: "#B8322A",
+    photo: portrait("1524504388940-b1c1722653e1"),
     bio: {
       en: "Restoration intern at a film archive by day, Kadıköy repertory regular by night. I fall for people who notice the soundtrack before the plot.",
       tr: "Gündüzleri bir film arşivinde restorasyon stajyeri, geceleri Kadıköy'deki repertuvar gösterimlerinin müdavimi. Olay örgüsünden önce müziği fark eden insanlara aşık oluyorum.",
@@ -51,7 +54,7 @@ export const SEED_PROFILES: Profile[] = [
     age: 31,
     city: "Istanbul",
     mode: "buddy",
-    accent: "#4A4632",
+    photo: portrait("1506794778202-cad84cf45f1d"),
     bio: {
       en: "Backend engineer, amateur astronomer, professional Tarkovsky defender. Looking for someone to sit through 160-minute sci-fi with no bathroom breaks.",
       tr: "Backend mühendisi, amatör astronom, profesyonel Tarkovski savunucusu. 160 dakikalık bilim kurguyu tuvalet molası vermeden izleyecek birini arıyorum.",
@@ -88,7 +91,7 @@ export const SEED_PROFILES: Profile[] = [
     age: 29,
     city: "Berlin",
     mode: "date",
-    accent: "#9C3A2A",
+    photo: portrait("1506863530036-1efeddceb993"),
     bio: {
       en: "Sound designer. I make the creaks in the attic. Will hold your hand during the scary parts and laugh at you a little.",
       tr: "Ses tasarımcısıyım. Çatı katındaki gıcırtıları ben yapıyorum. Korkunç sahnelerde elini tutarım, biraz da sana gülerim.",
@@ -104,7 +107,7 @@ export const SEED_PROFILES: Profile[] = [
     lastWatched: { film: film("the-lighthouse"), rating: 4.5 },
     doubleFeature: {
       film: film("midsommar"),
-      note: { en: "Daylight horror for a first date — what could go wrong?", tr: "İlk buluşma için gün ışığında korku — ne ters gidebilir ki?" },
+      note: { en: "Daylight horror for a first date. What could go wrong?", tr: "İlk buluşma için gün ışığında korku. Ne ters gidebilir ki?" },
     },
     eras: ["newwaves", "contemporary"],
     vibes: ["unsettling", "maximalist"],
@@ -125,7 +128,7 @@ export const SEED_PROFILES: Profile[] = [
     age: 26,
     city: "Seoul",
     mode: "both",
-    accent: "#E07A2E",
+    photo: portrait("1534528741775-53994a69daeb"),
     bio: {
       en: "Subtitler. I've spent more hours with Bong Joon-ho's dialogue than with my family. Looking for someone to argue about endings with.",
       tr: "Altyazı çevirmeniyim. Bong Joon-ho'nun diyaloglarıyla ailemden fazla vakit geçirdim. Finaller hakkında tartışacak birini arıyorum.",
@@ -149,8 +152,8 @@ export const SEED_PROFILES: Profile[] = [
     persona: {
       warmth: 0.65,
       lines: {
-        en: ["The greenhouse in Burning — did he or didn't he? I have a theory.", "Subtitling tip: the best jokes never survive translation.", "Have you seen A Brighter Summer Day? It's four hours and it earns every minute."],
-        tr: ["Burning'deki sera — yaktı mı yakmadı mı? Bir teorim var.", "Altyazı ipucu: en iyi şakalar çeviriden asla sağ çıkmaz.", "A Brighter Summer Day'i izledin mi? Dört saat ve her dakikasını hak ediyor."],
+        en: ["The greenhouse in Burning. Did he or didn't he? I have a theory.", "Subtitling tip: the best jokes never survive translation.", "Have you seen A Brighter Summer Day? It's four hours and it earns every minute."],
+        tr: ["Burning'deki sera: yaktı mı yakmadı mı? Bir teorim var.", "Altyazı ipucu: en iyi şakalar çeviriden asla sağ çıkmaz.", "A Brighter Summer Day'i izledin mi? Dört saat ve her dakikasını hak ediyor."],
       },
     },
   },
@@ -162,7 +165,7 @@ export const SEED_PROFILES: Profile[] = [
     age: 33,
     city: "Paris",
     mode: "date",
-    accent: "#2F6DB5",
+    photo: portrait("1491349174775-aaafddd81942"),
     bio: {
       en: "Bookseller in the 5th arrondissement. Striped shirts, black coffee, strong opinions on jump cuts.",
       tr: "5. bölgede kitapçıyım. Çizgili tişörtler, sade kahve, jump cut'lar hakkında sert fikirler.",
@@ -172,8 +175,8 @@ export const SEED_PROFILES: Profile[] = [
     directors: ["Agnès Varda", "Jean-Luc Godard", "Jacques Demy"],
     genres: ["drama", "romance", "musical"],
     hotTake: {
-      en: "Varda did everything Godard did — warmer, funnier, and first.",
-      tr: "Varda, Godard'ın yaptığı her şeyi yaptı — daha sıcak, daha komik ve önce.",
+      en: "Varda did everything Godard did, only warmer, funnier, and first.",
+      tr: "Varda, Godard'ın yaptığı her şeyi yaptı; daha sıcak, daha komik ve önce.",
     },
     lastWatched: { film: film("jules-and-jim"), rating: 3.5 },
     doubleFeature: {
@@ -199,7 +202,7 @@ export const SEED_PROFILES: Profile[] = [
     age: 24,
     city: "Izmir",
     mode: "buddy",
-    accent: "#E04F86",
+    photo: portrait("1539571696357-5a69c17a67c6"),
     bio: {
       en: "Motion designer. I pause anime to screenshot backgrounds. My wallpaper rotates through every frame of Ghost in the Shell.",
       tr: "Hareketli grafik tasarımcısıyım. Animeleri arka planlarını ekran görüntüsü almak için durduruyorum. Duvar kağıdım Ghost in the Shell'in her karesini sırayla gösteriyor.",
@@ -236,7 +239,7 @@ export const SEED_PROFILES: Profile[] = [
     age: 36,
     city: "London",
     mode: "date",
-    accent: "#B8913A",
+    photo: portrait("1509967419530-da38b4704bc6"),
     bio: {
       en: "Theatre costumer. Owns three trench coats for no practical reason. Believes every date should have the energy of a Billy Wilder screenplay.",
       tr: "Tiyatro kostümcüsüyüm. Hiçbir pratik sebep yokken üç trençkotum var. Her buluşmanın bir Billy Wilder senaryosu enerjisinde olması gerektiğine inanıyorum.",
@@ -260,8 +263,8 @@ export const SEED_PROFILES: Profile[] = [
     persona: {
       warmth: 0.5,
       lines: {
-        en: ["\"We didn't need dialogue. We had faces.\" — I quote this far too often.", "The BFI is screening The Red Shoes in 35mm. I'm going whether you come or not, but do come.", "Grace Kelly's entrance in Rear Window: still the best in cinema."],
-        tr: ["\"Diyaloğa ihtiyacımız yoktu. Yüzlerimiz vardı.\" — Bunu çok sık alıntılıyorum.", "BFI'da Kırmızı Pabuçlar 35mm gösterimde. Sen gelsen de gelmesen de gidiyorum ama gel.", "Grace Kelly'nin Arka Pencere'deki girişi: hâlâ sinemanın en iyisi."],
+        en: ["\"We didn't need dialogue. We had faces.\" I quote this far too often.", "The BFI is screening The Red Shoes in 35mm. I'm going whether you come or not, but do come.", "Grace Kelly's entrance in Rear Window: still the best in cinema."],
+        tr: ["\"Diyaloğa ihtiyacımız yoktu. Yüzlerimiz vardı.\" Bunu çok sık alıntılıyorum.", "BFI'da Kırmızı Pabuçlar 35mm gösterimde. Sen gelsen de gelmesen de gidiyorum ama gel.", "Grace Kelly'nin Arka Pencere'deki girişi: hâlâ sinemanın en iyisi."],
       },
     },
   },
@@ -273,7 +276,7 @@ export const SEED_PROFILES: Profile[] = [
     age: 28,
     city: "Istanbul",
     mode: "both",
-    accent: "#4FA6B5",
+    photo: portrait("1554151228-14d9def656e4"),
     bio: {
       en: "UX researcher who cries at airport scenes. Festival volunteer at !f every year. I rate generously and review emotionally.",
       tr: "Havaalanı sahnelerinde ağlayan bir UX araştırmacısıyım. Her yıl !f'te gönüllüyüm. Cömert puanlar, duygusal incelemeler.",
@@ -297,8 +300,8 @@ export const SEED_PROFILES: Profile[] = [
     persona: {
       warmth: 0.85,
       lines: {
-        en: ["The Under Pressure scene in Aftersun. I'm not okay. I'll never be okay.", "Do you also read Letterboxd reviews before the credits finish rolling?", "!f Istanbul lineup drops soon — want to plan a schedule together?"],
-        tr: ["Aftersun'daki Under Pressure sahnesi. İyi değilim. Hiç olmayacağım.", "Sen de jenerik bitmeden Letterboxd incelemelerini okuyor musun?", "!f İstanbul programı yakında açıklanıyor — birlikte plan yapalım mı?"],
+        en: ["The Under Pressure scene in Aftersun. I'm not okay. I'll never be okay.", "Do you also read Letterboxd reviews before the credits finish rolling?", "!f Istanbul lineup drops soon. Want to plan a schedule together?"],
+        tr: ["Aftersun'daki Under Pressure sahnesi. İyi değilim. Hiç olmayacağım.", "Sen de jenerik bitmeden Letterboxd incelemelerini okuyor musun?", "!f İstanbul programı yakında açıklanıyor, birlikte plan yapalım mı?"],
       },
     },
   },
@@ -310,7 +313,7 @@ export const SEED_PROFILES: Profile[] = [
     age: 32,
     city: "Mexico City",
     mode: "buddy",
-    accent: "#C93A4A",
+    photo: portrait("1492562080023-ab3db95bfbce"),
     bio: {
       en: "Bartender at a jazz bar. I drink damn fine coffee and talk about dreams too much. Midnight screenings are my natural habitat.",
       tr: "Bir caz barında barmenim. Çok iyi kahve içer, rüyalardan fazlaca bahsederim. Gece yarısı gösterimleri benim doğal yaşam alanım.",
@@ -347,7 +350,7 @@ export const SEED_PROFILES: Profile[] = [
     age: 30,
     city: "Ankara",
     mode: "date",
-    accent: "#8A5A3A",
+    photo: portrait("1531746020798-e6953c6e8e04"),
     bio: {
       en: "Literature teacher. I like films where the steppe is a character. Chekhov on the page, Ceylan on the screen, tea in a thin glass.",
       tr: "Edebiyat öğretmeniyim. Bozkırın karakter olduğu filmleri severim. Sayfada Çehov, perdede Ceylan, ince belli bardakta çay.",
@@ -357,8 +360,8 @@ export const SEED_PROFILES: Profile[] = [
     directors: ["Nuri Bilge Ceylan", "Abbas Kiarostami", "Chantal Akerman"],
     genres: ["drama", "documentary", "experimental"],
     hotTake: {
-      en: "A three-hour film with no plot isn't boring — your phone just rewired you. (Kidding. Mostly.)",
-      tr: "Olay örgüsü olmayan üç saatlik bir film sıkıcı değil — telefonun beynini yeniden kablolamış. (Şaka. Çoğunlukla.)",
+      en: "A three-hour film with no plot isn't boring. Your phone just rewired you. (Kidding. Mostly.)",
+      tr: "Olay örgüsü olmayan üç saatlik bir film sıkıcı değil; telefonun beynini yeniden kablolamış. (Şaka. Çoğunlukla.)",
     },
     lastWatched: { film: film("tokyo-story"), rating: 5 },
     doubleFeature: {
@@ -371,8 +374,8 @@ export const SEED_PROFILES: Profile[] = [
     persona: {
       warmth: 0.55,
       lines: {
-        en: ["The apple rolling down the stream in Anatolia — I think about it every autumn.", "Close-Up made me question whether I've ever seen a 'true' film.", "There's a Ceylan screening at the Ankara Film Festival. Interested?"],
-        tr: ["Anadolu'da dereden yuvarlanan elma — her sonbahar aklıma geliyor.", "Close-Up bana hiç 'gerçek' bir film izleyip izlemediğimi sorgulattı.", "Ankara Film Festivali'nde Ceylan gösterimi var. İlgilenir misin?"],
+        en: ["The apple rolling down the stream in Anatolia. I think about it every autumn.", "Close-Up made me question whether I've ever seen a 'true' film.", "There's a Ceylan screening at the Ankara Film Festival. Interested?"],
+        tr: ["Anadolu'da dereden yuvarlanan elma. Her sonbahar aklıma geliyor.", "Close-Up bana hiç 'gerçek' bir film izleyip izlemediğimi sorgulattı.", "Ankara Film Festivali'nde Ceylan gösterimi var. İlgilenir misin?"],
       },
     },
   },
@@ -384,7 +387,7 @@ export const SEED_PROFILES: Profile[] = [
     age: 34,
     city: "Stockholm",
     mode: "both",
-    accent: "#8A8A8A",
+    photo: portrait("1522075469751-3a6694fb2f61"),
     bio: {
       en: "Architect. I like buildings and films with good silence. Owns a Bergman box set and a dog named Liv.",
       tr: "Mimarım. İyi sessizliği olan binaları ve filmleri severim. Bir Bergman kutu setim ve Liv adında bir köpeğim var.",
@@ -408,8 +411,8 @@ export const SEED_PROFILES: Profile[] = [
     persona: {
       warmth: 0.5,
       lines: {
-        en: ["That chess game with Death — I'd lose too, but in style.", "Mirror is the closest a film has come to how memory actually feels.", "Fellini or Bergman: who would you rather have dinner with?"],
-        tr: ["Ölüm'le o satranç oyunu — ben de kaybederdim ama şık bir şekilde.", "Ayna, bir filmin hafızanın gerçek hissine en çok yaklaştığı an.", "Fellini mi Bergman mı: hangisiyle akşam yemeği yemek isterdin?"],
+        en: ["That chess game with Death. I'd lose too, but in style.", "Mirror is the closest a film has come to how memory actually feels.", "Fellini or Bergman: who would you rather have dinner with?"],
+        tr: ["Ölüm'le o satranç oyunu. Ben de kaybederdim ama şık bir şekilde.", "Ayna, bir filmin hafızanın gerçek hissine en çok yaklaştığı an.", "Fellini mi Bergman mı: hangisiyle akşam yemeği yemek isterdin?"],
       },
     },
   },
@@ -421,7 +424,7 @@ export const SEED_PROFILES: Profile[] = [
     age: 25,
     city: "Lisbon",
     mode: "both",
-    accent: "#E8A0B4",
+    photo: portrait("1531123897727-8f129e1688ce"),
     bio: {
       en: "Pastry chef. I like my films like my cakes: symmetrical, colourful, and a little bit sad in the middle.",
       tr: "Pasta şefiyim. Filmlerimi pastalarım gibi severim: simetrik, renkli ve ortası biraz hüzünlü.",
@@ -458,7 +461,7 @@ export const SEED_PROFILES: Profile[] = [
     age: 29,
     city: "Istanbul",
     mode: "date",
-    accent: "#A33A2A",
+    photo: portrait("1480455624313-e29b44bbfde1"),
     bio: {
       en: "Sous-chef and Kurosawa completist. I judge a restaurant by its knife work and a film by its rain.",
       tr: "Sous-chef ve Kurosawa tamamlamacısı. Bir restoranı bıçak işçiliğinden, bir filmi yağmurundan yargılarım.",
@@ -468,8 +471,8 @@ export const SEED_PROFILES: Profile[] = [
     directors: ["Akira Kurosawa", "Sergio Leone", "Bong Joon-ho"],
     genres: ["western", "war", "crime", "drama"],
     hotTake: {
-      en: "Westerns are just samurai films in a cowboy hat — and the samurai did it better.",
-      tr: "Westernler kovboy şapkalı samuray filmleridir — ve samuraylar daha iyi yaptı.",
+      en: "Westerns are just samurai films in a cowboy hat, and the samurai did it better.",
+      tr: "Westernler kovboy şapkalı samuray filmleridir, ve samuraylar daha iyi yaptı.",
     },
     lastWatched: { film: film("parasite"), rating: 4.5 },
     doubleFeature: {
@@ -482,8 +485,8 @@ export const SEED_PROFILES: Profile[] = [
     persona: {
       warmth: 0.65,
       lines: {
-        en: ["The final battle in Seven Samurai — mud, rain, absolute chaos. Perfection.", "Morricone could score my grocery shopping and it'd be an epic.", "Tampopo night at my place? I'll make the broth from scratch."],
-        tr: ["Yedi Samuray'daki son savaş — çamur, yağmur, mutlak kaos. Mükemmel.", "Morricone market alışverişime müzik yapsa destan olurdu.", "Bende Tampopo gecesi? Et suyunu sıfırdan yaparım."],
+        en: ["The final battle in Seven Samurai: mud, rain, absolute chaos. Perfection.", "Morricone could score my grocery shopping and it'd be an epic.", "Tampopo night at my place? I'll make the broth from scratch."],
+        tr: ["Yedi Samuray'daki son savaş: çamur, yağmur, mutlak kaos. Mükemmel.", "Morricone market alışverişime müzik yapsa destan olurdu.", "Bende Tampopo gecesi? Et suyunu sıfırdan yaparım."],
       },
     },
   },
@@ -495,7 +498,7 @@ export const SEED_PROFILES: Profile[] = [
     age: 27,
     city: "New York",
     mode: "both",
-    accent: "#5A8A94",
+    photo: portrait("1502823403499-6ccfcf4fb453"),
     bio: {
       en: "Archivist at a photo museum. I collect VHS tapes and quiet dread. Ozu for Sundays, Kiyoshi Kurosawa for everything else.",
       tr: "Bir fotoğraf müzesinde arşivciyim. VHS kaset ve sessiz dehşet biriktiriyorum. Pazarları Ozu, geri kalan her şey için Kiyoshi Kurosawa.",
@@ -535,6 +538,7 @@ export const SAMPLE_PROFILE_DRAFT = {
   letterboxd: "denizreels",
   bio: "Copywriter by day, front-row sitter by night. Will trade popcorn for a good post-film argument.",
   mode: "both" as const,
+  photo: portrait("1508341591423-4347099e1f19"),
   favorites: [film("in-the-mood-for-love"), film("stalker"), film("perfect-blue"), film("aftersun")],
   directors: ["Wong Kar-wai", "Andrei Tarkovsky", "Satoshi Kon"],
   genres: ["drama", "romance", "scifi", "animation"] as Profile["genres"],

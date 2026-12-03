@@ -88,7 +88,7 @@ const REPLIES: L<{
     filmInFour: (f) => `Wait. ${f} is in my Four! You absolutely get it.`,
     filmByDirector: (d) => `A ${d} film? You know the way to my heart.`,
     filmRated: (f, stars) => `I gave ${f} ${stars}. Curious where you'd land.`,
-    filmUnknown: (f, year, d) => `I haven't seen ${f} yet — ${d}, ${year}… adding it to my watchlist. Sell it to me in one sentence?`,
+    filmUnknown: (f, year, d) => `I haven't seen ${f} yet (${d ? `${d}, ` : ""}${year}). Adding it to my watchlist. Sell it to me in one sentence?`,
     mentionsFavorite: (f) => `You said ${f} and my heart did a little dolly zoom.`,
     mentionsDirector: (d) => `Anyone who brings up ${d} unprompted is someone I want to keep talking to.`,
     question: ["Hmm, good question. Let me think about it over a coffee… or a screening?", "Honestly? Depends on the night. Ask me again after the credits.", "Ooh. I'll give you a real answer, but you have to answer it too."],
@@ -101,7 +101,7 @@ const REPLIES: L<{
     filmInFour: (f) => `Dur. ${f} benim Dört Favorimde! Kesinlikle anlıyorsun.`,
     filmByDirector: (d) => `Bir ${d} filmi mi? Kalbime giden yolu biliyorsun.`,
     filmRated: (f, stars) => `${f} filmine ${stars} vermiştim. Senin puanını merak ediyorum.`,
-    filmUnknown: (f, year, d) => `${f} filmini henüz izlemedim — ${d}, ${year}… izleme listeme ekliyorum. Bana tek cümleyle satar mısın?`,
+    filmUnknown: (f, year, d) => `${f} filmini henüz izlemedim (${d ? `${d}, ` : ""}${year}). İzleme listeme ekliyorum. Bana tek cümleyle satar mısın?`,
     mentionsFavorite: (f) => `${f} dedin ve kalbim küçük bir dolly zoom yaptı.`,
     mentionsDirector: (d) => `Durduk yere ${d} açan biriyle konuşmaya devam etmek isterim.`,
     question: ["Hmm, güzel soru. Bir kahve eşliğinde düşüneyim… ya da bir gösterim?", "Dürüst olmak gerekirse gecesine bağlı. Jenerikten sonra tekrar sor.", "Ooo. Gerçek bir cevap vereceğim ama sen de cevaplayacaksın."],
@@ -136,7 +136,7 @@ export function simulateReply(them: Profile, history: Message[], locale: Locale)
     const f = last.film;
     const inFour = them.favorites.some((x) => filmKey(x) === filmKey(f));
     const rated = them.lastWatched && filmKey(them.lastWatched.film) === filmKey(f) ? them.lastWatched : undefined;
-    const loveDirector = them.directors.some((d) => normalize(d) === normalize(f.director));
+    const loveDirector = Boolean(f.director) && them.directors.some((d) => normalize(d) === normalize(f.director));
     if (inFour) out.push({ kind: "text", text: R.filmInFour(f.title) });
     else if (rated) out.push({ kind: "text", text: R.filmRated(f.title, starString(rated.rating)) });
     else if (loveDirector) out.push({ kind: "text", text: R.filmByDirector(f.director) });

@@ -45,10 +45,13 @@ create table if not exists public.profiles (
   double_feature      jsonb,           -- { film: Film, note?: string }
   eras                text[] not null default '{}',
   vibes               text[] not null default '{}',
-  accent              text not null default '#FF8000',
+  photo_url           text,  -- portrait URL (use Supabase Storage in production; demo uploads are data URLs)
   created_at          timestamptz not null default now(),
   updated_at          timestamptz not null default now()
 );
+
+-- Upgrading from the first schema: portraits replace the old accent colour.
+alter table public.profiles add column if not exists photo_url text;
 
 create index if not exists profiles_mode_idx on public.profiles (mode);
 create index if not exists profiles_genres_idx on public.profiles using gin (genres);

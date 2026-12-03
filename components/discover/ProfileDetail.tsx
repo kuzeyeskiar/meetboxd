@@ -1,156 +1,211 @@
 "use client";
 
+import Image from "next/image";
+import type { ReactNode } from "react";
 import { eraLabel, genreLabel, vibeLabel } from "@/data/taxonomy";
+import { directorProfile } from "@/lib/cinema/catalog";
 import { inferEras, inferVibes, type Compatibility } from "@/lib/compatibility";
 import { useI18n } from "@/lib/i18n";
-import type { Profile } from "@/lib/types";
-import { lt } from "@/lib/utils";
-import { IconExternal, IconQuote, IconTicket } from "../ui/Icons";
+import { portraitLoader } from "@/lib/images";
+import type { Film, Profile } from "@/lib/types";
+import { cn, filmKey, lt } from "@/lib/utils";
+import { IconExternal, IconPin, IconTicket } from "../ui/Icons";
+import { Portrait } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
-import { Avatar, Label, ModeBadge, ScoreRing, Stars, Tag } from "../ui/primitives";
+import { FilmRating, MatchPill, ModeTag, Stars, Tag } from "../ui/primitives";
 import { BreakdownBars, HighlightList } from "./CompatBreakdown";
 import { PosterTile } from "./ProfileCard";
 
-/** Full profile — the expandable drawer behind every card. */
+/** The full profile: an editorial page inside the bottom sheet. */
 export function ProfileDetail({ profile, compat }: { profile: Profile; compat: Compatibility | null }) {
   const { t, locale } = useI18n();
   const topFive = profile.topFive?.length ? profile.topFive : profile.favorites;
+  const shared = new Set(compat?.shared.favorites.map(filmKey) ?? []);
+  const sharedDirectors = new Set(compat?.shared.directors ?? []);
+  const bio = lt(profile.bio, locale);
+
   return (
-    <div className="flex flex-col gap-8 pt-1">
-      <header className="flex items-center gap-4">
-        <Avatar profile={profile} size={64} />
-        <div className="min-w-0 flex-1">
-          <h2 className="font-serif text-[2.1rem] leading-none">
-            {profile.displayName} <span className="font-sans text-xl font-light text-mist tabular-nums">{profile.age}</span>
+    <article>
+      {/* Hero */}
+      <header className="relative aspect-[4/5] max-h-[64dvh] w-full overflow-hidden">
+        <Portrait person={profile} sizes="(min-width: 768px) 560px, 100vw" preload />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ background: "linear-gradient(to bottom, rgb(11 14 17 / 0.35), transparent 24%, transparent 55%, rgb(15 19 23 / 0.9) 90%, #0f1317)" }}
+          aria-hidden
+        />
+        {compat && <MatchPill score={compat.score} className="absolute top-4 left-4" />}
+        <div className="absolute inset-x-0 bottom-0 px-6 pb-4">
+          <h2 className="flex items-baseline gap-3 font-serif text-[2.8rem] leading-none">
+            {profile.displayName}
+            <span className="font-sans text-[1.4rem] font-light text-paper/80 tabular-nums">{profile.age}</span>
           </h2>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-mist">
-            <ModeBadge mode={profile.mode} />
-            <span>{profile.city}</span>
-            <span className="text-dim">@{profile.username}</span>
-          </div>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-paper/75">
+            <IconPin size={15} className="text-paper/55" />
+            {profile.city}
+            <span className="text-paper/35">·</span>
+            <ModeTag mode={profile.mode} className="text-[14px]" />
+            <span className="text-paper/35">·</span>
+            <span className="text-paper/55">@{profile.username}</span>
+          </p>
         </div>
-        {compat && <ScoreRing score={compat.score} size={64} label={t.card.compat} />}
       </header>
 
-      <section>
-        <Label className="mb-2">{t.detail.about}</Label>
-        <p className="text-[15px] leading-relaxed text-paper/90">{lt(profile.bio, locale)}</p>
+      <div className="flex flex-col px-6">
+        {bio && <p className="mt-5 max-w-[60ch] text-[15.5px] leading-relaxed text-paper/88">{bio}</p>}
         {profile.letterboxd && (
           <a
             href={`https://letterboxd.com/${encodeURIComponent(profile.letterboxd)}/`}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-mist underline-offset-4 hover:text-paper hover:underline"
+            className="mt-3 inline-flex items-center gap-1 self-start text-[13px] text-mist underline-offset-4 hover:text-paper hover:underline"
           >
-            @{profile.letterboxd} {t.detail.letterboxd} <IconExternal size={13} />
+            letterboxd.com/{profile.letterboxd} <IconExternal size={13} />
           </a>
         )}
-      </section>
 
-      {compat && (
-        <section className="rounded-2xl border border-line bg-card p-5">
-          <Label className="mb-4 text-green!">{t.detail.why}</Label>
-          <HighlightList compat={compat} />
-          <div className="my-5 h-px bg-line" />
-          <Label className="mb-3">{t.detail.breakdown}</Label>
-          <BreakdownBars compat={compat} />
-        </section>
-      )}
+        {profile.hotTake && (
+          <Block>
+            <figure className="border-l-2 border-amber pl-4">
+              <figcaption className="label mb-1">{t.card.hotTake}</figcaption>
+              <blockquote className="font-serif text-[1.55rem] leading-[1.2] italic">{lt(profile.hotTake, locale)}</blockquote>
+            </figure>
+          </Block>
+        )}
 
-      <section>
-        <Label className="mb-3">{t.card.fourFavorites}</Label>
-        <div className="grid grid-cols-4 gap-2.5">
-          {profile.favorites.map((f) => (
-            <PosterTile key={f.id} film={f} />
-          ))}
-        </div>
-      </section>
+        {compat && (
+          <Block title={t.detail.why}>
+            <HighlightList compat={compat} />
+            <div className="mt-7">
+              <h4 className="mb-4 text-[13px] text-mist">{t.detail.breakdown}</h4>
+              <BreakdownBars compat={compat} />
+            </div>
+          </Block>
+        )}
 
-      <section>
-        <Label className="mb-3">{t.detail.topFive}</Label>
-        <ol className="flex flex-col divide-y divide-line">
-          {topFive.slice(0, 5).map((f, i) => (
-            <li key={f.id} className="flex items-center gap-3.5 py-2.5">
-              <span className="w-5 font-serif text-xl text-dim tabular-nums">{i + 1}</span>
-              <Poster film={f} className="w-9 shrink-0" rounded="rounded" />
-              <div className="min-w-0">
-                <div className="truncate text-[14px] font-medium">{f.title}</div>
-                <div className="truncate text-[12px] text-mist tabular-nums">
-                  {f.year}
-                  {f.director && ` · ${f.director}`}
-                </div>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+        <Block title={t.card.fourFavorites}>
+          <div className="grid grid-cols-4 gap-2.5">
+            {profile.favorites.map((f) => (
+              <PosterTile key={f.id} film={f} shared={shared.has(filmKey(f))} sizes="(min-width: 768px) 125px, 23vw" />
+            ))}
+          </div>
+        </Block>
 
-      <section className="grid gap-6 sm:grid-cols-2">
-        <div>
-          <Label className="mb-2">{t.card.directors}</Label>
-          <ul className="space-y-1 font-serif text-lg italic text-paper/90">
+        <Block title={t.card.directors}>
+          <ul className="flex flex-col gap-4">
             {profile.directors.map((d) => (
-              <li key={d}>{d}</li>
+              <DirectorRow key={d} name={d} shared={sharedDirectors.has(d)} sharedLabel={t.detail.youToo} />
             ))}
           </ul>
-        </div>
-        <div>
-          <Label className="mb-2">{t.detail.eras}</Label>
+        </Block>
+
+        {(profile.lastWatched || profile.doubleFeature) && (
+          <Block>
+            <div className="flex flex-col gap-5">
+              {profile.lastWatched && (
+                <FilmLine film={profile.lastWatched.film} kicker={t.card.lastWatched}>
+                  <Stars rating={profile.lastWatched.rating} className="text-[15px]" />
+                </FilmLine>
+              )}
+              {profile.doubleFeature && (
+                <FilmLine
+                  film={profile.doubleFeature.film}
+                  kicker={
+                    <span className="inline-flex items-center gap-1.5 text-amber">
+                      <IconTicket size={14} /> {t.card.doubleFeature}
+                    </span>
+                  }
+                >
+                  {profile.doubleFeature.note && <p className="text-[14px] leading-snug text-paper/80 italic">“{lt(profile.doubleFeature.note, locale)}”</p>}
+                </FilmLine>
+              )}
+            </div>
+          </Block>
+        )}
+
+        <Block title={t.detail.topFive}>
+          <ol className="flex flex-col">
+            {topFive.slice(0, 5).map((f, i) => (
+              <li key={f.id} className={cn("flex items-center gap-4 py-2.5", i > 0 && "hairline-t")}>
+                <span className="w-4 font-serif text-[1.3rem] text-dim tabular-nums">{i + 1}</span>
+                <Poster film={f} className="w-10" rounded="rounded-[5px]" sizes="40px" shadow={false} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[14.5px] text-paper">{f.title}</div>
+                  <div className="truncate text-[12.5px] text-mist tabular-nums">
+                    {f.year}
+                    {f.director && ` · ${f.director}`}
+                  </div>
+                </div>
+                <FilmRating film={f} className="text-[13px] text-paper/70" />
+              </li>
+            ))}
+          </ol>
+        </Block>
+
+        <Block title={t.detail.taste}>
           <div className="flex flex-wrap gap-1.5">
+            {profile.genres.map((g) => (
+              <Tag key={g} highlight={compat?.shared.genres.includes(g)}>
+                {genreLabel(g, locale)}
+              </Tag>
+            ))}
             {inferEras(profile).map((e) => (
               <Tag key={e}>{eraLabel(e, locale)}</Tag>
             ))}
-          </div>
-          <Label className="mt-4 mb-2">{t.detail.vibes}</Label>
-          <div className="flex flex-wrap gap-1.5">
             {inferVibes(profile).map((v) => (
               <Tag key={v}>{vibeLabel(v, locale)}</Tag>
             ))}
           </div>
-        </div>
-      </section>
+        </Block>
+      </div>
+    </article>
+  );
+}
 
-      <section>
-        <Label className="mb-2">{t.onboarding.fields.genres}</Label>
-        <div className="flex flex-wrap gap-1.5">
-          {profile.genres.map((g) => (
-            <Tag key={g}>{genreLabel(g, locale)}</Tag>
-          ))}
-        </div>
-      </section>
+function Block({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <section className="hairline-t mt-7 pt-6">
+      {title && <h3 className="mb-4 text-[13px] font-medium text-paper">{title}</h3>}
+      {children}
+    </section>
+  );
+}
 
-      {profile.hotTake && (
-        <figure className="relative rounded-2xl border border-line bg-card px-5 py-5">
-          <IconQuote size={22} className="absolute -top-3 left-4 text-orange" />
-          <figcaption className="eyebrow mb-2 text-orange!">{t.card.hotTake}</figcaption>
-          <blockquote className="font-serif text-[1.4rem] leading-snug">{lt(profile.hotTake, locale)}</blockquote>
-        </figure>
-      )}
-
-      <section className="grid grid-cols-2 gap-3">
-        {profile.lastWatched && (
-          <div className="flex gap-3 rounded-2xl border border-line p-3">
-            <Poster film={profile.lastWatched.film} className="w-12 shrink-0" rounded="rounded" />
-            <div className="min-w-0">
-              <div className="eyebrow mb-1 text-[10px]!">{t.card.lastWatched}</div>
-              <div className="truncate text-[14px] font-medium">{profile.lastWatched.film.title}</div>
-              <Stars rating={profile.lastWatched.rating} />
-            </div>
-          </div>
-        )}
-        {profile.doubleFeature && (
-          <div className="flex gap-3 rounded-2xl border border-blue/25 bg-blue/[0.04] p-3">
-            <Poster film={profile.doubleFeature.film} className="w-12 shrink-0" rounded="rounded" />
-            <div className="min-w-0">
-              <div className="eyebrow mb-1 flex items-center gap-1 text-[10px]! text-blue!">
-                <IconTicket size={12} /> {t.card.doubleFeature}
-              </div>
-              <div className="truncate text-[14px] font-medium">{profile.doubleFeature.film.title}</div>
-              {profile.doubleFeature.note && <p className="mt-0.5 line-clamp-2 text-[12px] text-mist">{lt(profile.doubleFeature.note, locale)}</p>}
-            </div>
-          </div>
-        )}
-      </section>
+function FilmLine({ film, kicker, children }: { film: Film; kicker: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex gap-4">
+      <Poster film={film} className="w-16" sizes="64px" />
+      <div className="min-w-0 pt-0.5">
+        <p className="label">{kicker}</p>
+        <p className="mt-1 font-serif text-[1.35rem] leading-tight">{film.title}</p>
+        <p className="mt-0.5 text-[12.5px] text-mist tabular-nums">
+          {film.year}
+          {film.director && ` · ${film.director}`}
+        </p>
+        {children && <div className="mt-1.5">{children}</div>}
+      </div>
     </div>
+  );
+}
+
+/** A director with their real portrait (curated directory) and signature films. */
+export function DirectorRow({ name, shared, sharedLabel }: { name: string; shared?: boolean; sharedLabel?: string }) {
+  const d = directorProfile(name);
+  return (
+    <li className="flex items-center gap-3.5">
+      {d?.photo && (
+        <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[32%] bg-card-2">
+          <Image src={d.photo} alt={name} loader={portraitLoader} fill sizes="48px" className="object-cover object-top" />
+          <span className="pointer-events-none absolute inset-0 rounded-[inherit] media-edge" aria-hidden />
+        </span>
+      )}
+      <div className="min-w-0">
+        <p className="flex items-baseline gap-2 font-serif text-[1.25rem] leading-tight italic">
+          {name}
+          {shared && <span className="font-sans text-[11px] not-italic text-amber">{sharedLabel}</span>}
+        </p>
+        {d?.knownFor.length ? <p className="truncate text-[12.5px] text-mist">{d.knownFor.slice(0, 2).join(", ")}</p> : null}
+      </div>
+    </li>
   );
 }

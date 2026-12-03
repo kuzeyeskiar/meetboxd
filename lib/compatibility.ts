@@ -133,7 +133,8 @@ function jaccard<T>(a: T[], b: T[]): number {
 /** Diminishing returns: 1 shared thing is great, 4 is not 4× better. */
 const saturate = (x: number, k: number) => 1 - Math.pow(k, x);
 
-const sameDirector = (a: string, b: string) => normalize(a) === normalize(b);
+/** Live IMDb results can arrive without a director; two unknowns are not a match. */
+const sameDirector = (a: string, b: string) => Boolean(a && b) && normalize(a) === normalize(b);
 
 function eraVector(p: Taste): Map<string, number> {
   const v = new Map<string, number>();

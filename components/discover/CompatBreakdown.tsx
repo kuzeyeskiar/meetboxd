@@ -4,57 +4,49 @@ import { motion } from "framer-motion";
 import { WEIGHTS, type Compatibility, type Dimension } from "@/lib/compatibility";
 import { describeHighlight } from "@/lib/highlights";
 import { useI18n } from "@/lib/i18n";
-import { IconCheck } from "../ui/Icons";
 
+/** Reasons you'd get along, as an editorial list with a short amber rule per line. */
 export function HighlightList({ compat, limit = 6 }: { compat: Compatibility; limit?: number }) {
   const { t, locale } = useI18n();
-  if (!compat.highlights.length) return <p className="text-sm text-mist">{t.detail.noHighlights}</p>;
+  if (!compat.highlights.length) return <p className="text-[14px] leading-relaxed text-mist">{t.detail.noHighlights}</p>;
   return (
-    <ul className="flex flex-col gap-2.5">
+    <ul className="flex flex-col gap-3">
       {compat.highlights.slice(0, limit).map((h, i) => (
-        <motion.li
-          key={`${h.kind}-${i}`}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: i * 0.05, duration: 0.35 }}
-          className="flex items-start gap-2.5 text-[14px] leading-snug text-paper/90"
-        >
-          <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-green/12 text-green">
-            <IconCheck size={13} strokeWidth={2.5} />
-          </span>
+        <li key={`${h.kind}-${i}`} className="flex items-start gap-3 text-[14.5px] leading-snug text-paper/90">
+          <span className="mt-[0.6em] h-px w-3.5 shrink-0 bg-amber" aria-hidden />
           {describeHighlight(h, t, locale)}
-        </motion.li>
+        </li>
       ))}
     </ul>
   );
 }
 
+/** Per-dimension score as thin amber rules. Scale animates once, on transform only. */
 export function BreakdownBars({ compat }: { compat: Compatibility }) {
   const { t } = useI18n();
   return (
-    <div className="flex flex-col gap-3">
-      {(Object.keys(WEIGHTS) as Dimension[]).map((d, i) => {
+    <dl className="flex flex-col gap-3.5">
+      {(Object.keys(WEIGHTS) as Dimension[]).map((d) => {
         const pct = Math.round(compat.breakdown[d] * 100);
         return (
           <div key={d}>
-            <div className="mb-1.5 flex items-baseline justify-between text-[12px]">
-              <span className="text-mist">
-                {t.detail.dimensions[d]} <span className="text-dim tabular-nums">· {Math.round(WEIGHTS[d] * 100)}%</span>
-              </span>
-              <span className="font-semibold tabular-nums text-paper">{pct}</span>
+            <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
+              <dt className="text-mist">
+                {t.detail.dimensions[d]} <span className="text-dim tabular-nums">{t.common.percent(Math.round(WEIGHTS[d] * 100))}</span>
+              </dt>
+              <dd className="font-medium text-paper tabular-nums">{pct}</dd>
             </div>
-            <div className="h-1 overflow-hidden rounded-full bg-white/8">
+            <div className="h-[3px] overflow-hidden rounded-full bg-white/[0.07]">
               <motion.div
-                className="h-full rounded-full"
-                style={{ background: pct >= 66 ? "#00E054" : pct >= 33 ? "#40BCF4" : "#FF8000" }}
-                initial={{ width: 0 }}
-                animate={{ width: `${pct}%` }}
-                transition={{ delay: 0.1 + i * 0.06, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                className="h-full origin-left rounded-full bg-amber"
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: pct / 100 }}
+                transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
               />
             </div>
           </div>
         );
       })}
-    </div>
+    </dl>
   );
 }

@@ -1,24 +1,23 @@
 "use client";
 
 import { MotionConfig } from "framer-motion";
-import { use, type ReactNode } from "react";
-import { browser } from "react-dom";
+import type { ReactNode } from "react";
 import { I18nProvider } from "@/lib/i18n";
 import { StoreProvider } from "@/lib/store";
-import { AppShell } from "./layout/AppShell";
 
 /**
- * Everything below reads localStorage (profile, swipes, locale), so the app
- * renders in the browser only; the server ships the deterministic <Splash />.
+ * App-wide state. Safe to render on the server: nothing here touches
+ * localStorage during render (the store loads in an effect, the locale reader
+ * is guarded), so the root layout can always render its children and every
+ * route segment stays prerenderable and validatable.
+ *
+ * Screens that need browser-only data gate themselves with <Screen>.
  */
-export function ClientRoot({ children }: { children: ReactNode }) {
-  use(browser("Meetboxd keeps your profile, matches and language in localStorage."));
+export function Providers({ children }: { children: ReactNode }) {
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion="user" transition={{ type: "spring", duration: 0.45, bounce: 0 }}>
       <I18nProvider>
-        <StoreProvider>
-          <AppShell>{children}</AppShell>
-        </StoreProvider>
+        <StoreProvider>{children}</StoreProvider>
       </I18nProvider>
     </MotionConfig>
   );

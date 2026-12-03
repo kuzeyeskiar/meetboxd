@@ -10,9 +10,12 @@ import { suggestFirstDateFilm, type DateFilmReason } from "@/lib/compatibility";
 import { useI18n } from "@/lib/i18n";
 import { canvasToBlob, renderShareCard } from "@/lib/share-card";
 import type { Match, Profile } from "@/lib/types";
-import { IconCheck, IconChat, IconCopy, IconDownload, IconTicket, IconX } from "../ui/Icons";
+import { IconChat, IconCheck, IconCopy, IconDownload, IconTicket, IconX } from "../ui/Icons";
+import { Portrait } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
-import { Avatar, Button, ScoreRing } from "../ui/primitives";
+import { Button, FilmRating } from "../ui/primitives";
+
+const EASE = [0.23, 1, 0.32, 1] as const;
 
 export function MatchModal({ match, me, them, onClose }: { match: Match | null; me: Profile; them: Profile | undefined; onClose: () => void }) {
   const open = Boolean(match && them);
@@ -25,7 +28,12 @@ export function MatchModal({ match, me, them, onClose }: { match: Match | null; 
       }
     };
     window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      document.body.style.overflow = prev;
+    };
   }, [open, onClose]);
 
   return createPortal(
@@ -56,87 +64,80 @@ function MatchScreen({ match, me, them, onClose }: { match: Match; me: Profile; 
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 overflow-y-auto bg-ink/95 backdrop-blur-md"
+      className="fixed inset-0 z-50 overflow-y-auto bg-[rgb(8_10_13/0.94)] backdrop-blur-md"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.3 }}
+      exit={{ opacity: 0, transition: { duration: 0.2 } }}
+      transition={{ duration: 0.25 }}
       role="dialog"
       aria-modal="true"
       aria-label={t.match.title}
     >
-      <div
-        className="pointer-events-none fixed inset-0"
-        style={{ background: `radial-gradient(60% 50% at 10% 10%, ${me.accent}30, transparent 70%), radial-gradient(60% 50% at 90% 90%, ${them.accent}30, transparent 70%)` }}
-        aria-hidden
-      />
-      <Perforations />
       <button
         type="button"
         onClick={onClose}
         aria-label={t.common.close}
-        className="fixed top-5 right-5 z-10 grid h-10 w-10 place-items-center rounded-full border border-line text-mist transition-colors hover:text-paper"
+        className="press glass fixed top-4 right-4 z-10 grid h-11 w-11 place-items-center rounded-full text-paper/80 hover:text-paper"
       >
-        <IconX />
+        <IconX size={18} />
       </button>
 
-      <div className="relative mx-auto flex min-h-full max-w-5xl flex-col items-center px-5 pt-16 pb-14 sm:px-8">
-        <motion.p className="eyebrow text-green!" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          {t.match.eyebrow}
-        </motion.p>
-        <motion.h1
-          className="mt-3 text-center font-serif text-[3.2rem] leading-[0.95] italic sm:text-[5.2rem]"
-          initial={{ opacity: 0, scale: 0.92, filter: "blur(8px)" }}
-          animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-          transition={{ delay: 0.15, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {t.match.title}
-        </motion.h1>
-        <motion.p className="mt-4 text-center text-mist" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}>
-          {match.via === "super" ? t.match.viaSuper(them.displayName) : t.match.subtitle(them.displayName)}
-        </motion.p>
-
-        {/* Side-by-side Four Favorites */}
-        <div className="mt-10 grid w-full items-center gap-6 md:grid-cols-[1fr_auto_1fr] md:gap-8">
-          <Strip profile={me} label={t.match.you} from={-1} />
-          <motion.div
-            className="flex flex-col items-center gap-2"
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.7, type: "spring", stiffness: 260, damping: 18 }}
-          >
-            <ScoreRing score={match.score} size={104} stroke={5} label={t.match.compat} />
-            <span className="eyebrow">{t.match.compat}</span>
-          </motion.div>
-          <Strip profile={them} label={them.displayName} from={1} />
+      <div className="relative mx-auto flex min-h-full max-w-5xl flex-col items-center px-5 pt-14 pb-12 sm:px-8 sm:pt-16">
+        {/* Lead: the two of you */}
+        <div className="relative flex items-center justify-center">
+          <PortraitCard profile={me} from={-1} />
+          <PortraitCard profile={them} from={1} />
         </div>
 
-        <div className="mt-12 grid w-full gap-5 md:grid-cols-[1.1fr_1fr]">
+        <motion.div className="mt-8 text-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12, duration: 0.5, ease: EASE }}>
+          <h1 className="pb-1 font-serif text-[3rem] leading-[1.05] italic sm:text-[4.6rem]">{t.match.title}</h1>
+          <p className="mt-2 text-[15px] text-mist">{match.via === "super" ? t.match.viaSuper(them.displayName) : t.match.subtitle(them.displayName)}</p>
+          <p className="mt-6 flex items-baseline justify-center gap-2.5">
+            <span className="font-serif text-[3.4rem] leading-none text-amber tabular-nums">{t.common.percent(match.score)}</span>
+            <span className="text-[14px] text-paper/70">{t.match.compat}</span>
+          </p>
+        </motion.div>
+
+        {/* Support: both Four Favorites, then the plan */}
+        <motion.div
+          className="mt-10 grid w-full gap-8 md:grid-cols-2 md:gap-10"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.22, duration: 0.45, ease: EASE }}
+        >
+          <Strip profile={me} label={t.match.you} />
+          <Strip profile={them} label={them.displayName.split(" ")[0]!} />
+        </motion.div>
+
+        <motion.div
+          className="hairline-t mt-10 grid w-full gap-8 pt-8 md:grid-cols-[1.15fr_1fr] md:gap-10"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.3, duration: 0.4 }}
+        >
           {dateFilm && (
-            <motion.section
-              className="flex gap-5 rounded-3xl border border-line bg-card/80 p-5"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.9 }}
-            >
-              <Poster film={dateFilm.film} className="w-28 shrink-0 sm:w-32" />
+            <section className="flex gap-5">
+              <Poster film={dateFilm.film} className="w-28 sm:w-32" sizes="128px" />
               <div className="min-w-0">
-                <p className="eyebrow flex items-center gap-1.5 text-blue!">
+                <p className="label inline-flex items-center gap-1.5 text-amber">
                   <IconTicket size={14} /> {t.match.firstDate}
                 </p>
-                <h2 className="mt-2 font-serif text-[1.9rem] leading-tight">{dateFilm.film.title}</h2>
-                <p className="mt-1 text-sm text-mist tabular-nums">
-                  {dateFilm.film.year} · {dateFilm.film.director}
-                  {dateFilm.film.runtime ? ` · ${t.common.minutes(dateFilm.film.runtime)}` : ""}
+                <h2 className="mt-1.5 font-serif text-[1.9rem] leading-tight">{dateFilm.film.title}</h2>
+                <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[13px] text-mist tabular-nums">
+                  <span>
+                    {dateFilm.film.year} · {dateFilm.film.director}
+                    {dateFilm.film.runtime ? ` · ${t.common.minutes(dateFilm.film.runtime)}` : ""}
+                  </span>
+                  <FilmRating film={dateFilm.film} className="text-paper/80" />
                 </p>
                 <p className="mt-3 text-[14px] leading-relaxed text-paper/85">{reasonText(dateFilm.reason)}</p>
               </div>
-            </motion.section>
+            </section>
           )}
           <SharePanel me={me} them={them} score={match.score} />
-        </div>
+        </motion.div>
 
-        <motion.div className="mt-10 flex w-full max-w-md flex-col gap-3 sm:flex-row" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1 }}>
+        <div className="mt-10 flex w-full max-w-md flex-col gap-3 sm:flex-row">
           <Button
             size="lg"
             variant="primary"
@@ -151,29 +152,35 @@ function MatchScreen({ match, me, them, onClose }: { match: Match; me: Profile; 
           <Button size="lg" variant="ghost" className="flex-1" onClick={onClose}>
             {t.match.keepSwiping}
           </Button>
-        </motion.div>
+        </div>
       </div>
     </motion.div>
   );
 }
 
-function Strip({ profile, label, from }: { profile: Profile; label: string; from: 1 | -1 }) {
+/** Portrait that slides in from its side and settles at a slight angle, overlapping its partner. */
+function PortraitCard({ profile, from }: { profile: Profile; from: 1 | -1 }) {
+  return (
+    <motion.div
+      className="relative aspect-[3/4] w-[8.5rem] overflow-hidden rounded-[1.25rem] bg-card sm:w-44"
+      style={{ boxShadow: "var(--shadow-card)", zIndex: from === 1 ? 2 : 1, marginLeft: from === 1 ? "-1.25rem" : 0 }}
+      initial={{ opacity: 0, x: 70 * from, rotate: 0 }}
+      animate={{ opacity: 1, x: 0, rotate: 5 * from }}
+      transition={{ type: "spring", stiffness: 210, damping: 24 }}
+    >
+      <Portrait person={profile} sizes="(min-width: 640px) 176px, 136px" />
+      <span className="pointer-events-none absolute inset-0 rounded-[inherit] media-edge" aria-hidden />
+    </motion.div>
+  );
+}
+
+function Strip({ profile, label }: { profile: Profile; label: string }) {
   return (
     <div>
-      <div className="mb-3 flex items-center gap-2.5">
-        <Avatar profile={profile} size={30} />
-        <span className="text-sm font-semibold">{label}</span>
-      </div>
+      <p className="mb-3 text-[13px] text-mist">{label}</p>
       <div className="grid grid-cols-4 gap-2.5">
-        {profile.favorites.map((f, i) => (
-          <motion.div
-            key={f.id}
-            initial={{ opacity: 0, x: 60 * from, rotate: 6 * from }}
-            animate={{ opacity: 1, x: 0, rotate: 0 }}
-            transition={{ delay: 0.3 + i * 0.08, type: "spring", stiffness: 200, damping: 20 }}
-          >
-            <Poster film={f} />
-          </motion.div>
+        {profile.favorites.map((f) => (
+          <Poster key={f.id} film={f} sizes="(min-width: 768px) 110px, 22vw" />
         ))}
       </div>
     </div>
@@ -186,14 +193,14 @@ function SharePanel({ me, them, score }: { me: Profile; them: Profile; score: nu
   const [copied, setCopied] = useState(false);
   const shareText = t.match.shareText(me.displayName, them.displayName, score);
   const input = useMemo(
-    () => ({ me, them, score, title: t.match.title, youLabel: t.match.you, footer: t.match.compat }),
+    () => ({ me, them, score, title: t.match.title, youLabel: t.match.you, footer: t.match.compat, percent: t.common.percent(score) }),
     [me, them, score, t],
   );
 
   useEffect(() => {
     let alive = true;
     renderShareCard(input)
-      .then((c) => alive && setPreview(c.toDataURL("image/png")))
+      .then((c) => alive && setPreview(c.toDataURL("image/jpeg", 0.85)))
       .catch(() => undefined);
     return () => {
       alive = false;
@@ -209,7 +216,7 @@ function SharePanel({ me, them, score }: { me: Profile; them: Profile; score: nu
         await navigator.share({ files: [file], text: shareText });
         return;
       } catch {
-        /* user cancelled — fall through to download */
+        /* cancelled: fall through to download */
       }
     }
     const url = URL.createObjectURL(blob);
@@ -231,49 +238,35 @@ function SharePanel({ me, them, score }: { me: Profile; them: Profile; score: nu
   };
 
   return (
-    <motion.section
-      className="flex gap-5 rounded-3xl border border-line bg-card/80 p-5"
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 1 }}
-    >
-      <div className="aspect-[4/5] w-28 shrink-0 self-start overflow-hidden rounded-xl border border-line bg-ink sm:w-32">
+    <section className="flex gap-5">
+      <div className="relative aspect-[4/5] w-28 shrink-0 self-start overflow-hidden rounded-lg bg-card sm:w-32" style={{ boxShadow: "var(--shadow-poster)" }}>
         {preview && (
           // eslint-disable-next-line @next/next/no-img-element -- generated data URL
           <img src={preview} alt={t.match.shareTitle} className="h-full w-full object-cover" />
         )}
+        <span className="pointer-events-none absolute inset-0 rounded-[inherit] media-edge" aria-hidden />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <p className="eyebrow">{t.match.shareTitle}</p>
-        <p className="mt-2 line-clamp-3 text-[13px] text-mist">{shareText}</p>
+        <p className="text-[14px] font-medium text-paper">{t.match.shareTitle}</p>
+        <p className="mt-1.5 line-clamp-3 text-[13px] leading-relaxed text-mist">{shareText}</p>
         <div className="mt-auto flex flex-wrap gap-2 pt-4">
           <a
             href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-paper px-3.5 text-[13px] font-semibold text-ink transition hover:bg-white"
+            className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-paper px-3.5 text-[13px] font-medium text-ink hover:bg-white"
           >
-            <span className="font-bold">𝕏</span> {t.match.shareX}
+            <span className="font-semibold">𝕏</span> {t.match.shareX}
           </a>
-          <button type="button" onClick={download} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong px-3.5 text-[13px] font-semibold transition hover:bg-white/5">
+          <button type="button" onClick={download} className="press inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong px-3.5 text-[13px] hover:bg-white/[0.04]">
             <IconDownload size={15} /> {t.match.download}
           </button>
-          <button type="button" onClick={copy} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-mist transition hover:text-paper">
-            {copied ? <IconCheck size={15} className="text-green" /> : <IconCopy size={15} />}
+          <button type="button" onClick={copy} className="press inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] text-mist hover:text-paper">
+            {copied ? <IconCheck size={15} className="text-amber" /> : <IconCopy size={15} />}
             {copied ? t.match.copied : t.match.copy}
           </button>
         </div>
       </div>
-    </motion.section>
-  );
-}
-
-function Perforations() {
-  return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 flex h-6 justify-between gap-4 overflow-hidden px-4 pt-2 opacity-60" aria-hidden>
-      {Array.from({ length: 40 }).map((_, i) => (
-        <span key={i} className="h-3 w-5 shrink-0 rounded-[3px] bg-white/[0.06]" />
-      ))}
-    </div>
+    </section>
   );
 }

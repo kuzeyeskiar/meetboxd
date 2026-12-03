@@ -18,6 +18,7 @@ interface I18nValue {
 const I18nContext = createContext<I18nValue | null>(null);
 
 function readLocale(): Locale {
+  if (typeof window === "undefined") return "en"; // server render: screens that show text are browser-only
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     return stored === "tr" || stored === "en" ? stored : "en";

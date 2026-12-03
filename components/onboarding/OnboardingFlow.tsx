@@ -3,26 +3,29 @@
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { SAMPLE_PROFILE_DRAFT } from "@/data/profiles";
 import { GENRES } from "@/data/taxonomy";
 import { useI18n } from "@/lib/i18n";
+import { preparePortrait } from "@/lib/photo";
 import { useStore } from "@/lib/store";
 import type { Film, GenreId, Mode, Profile } from "@/lib/types";
 import { cn, filmKey, lt, newId, uniqueBy } from "@/lib/utils";
 import { ProfileCard } from "../discover/ProfileCard";
 import { Disclaimer } from "../layout/Footer";
 import { LanguageToggle } from "../layout/LanguageToggle";
-import { IconArrowLeft, IconArrowRight, IconPlus, IconSpark, IconTicket, IconX } from "../ui/Icons";
+import { IconArrowLeft, IconArrowRight, IconCamera, IconCheck, IconPlus, IconSpark, IconTicket, IconX } from "../ui/Icons";
+import { Portrait } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
 import { Sheet } from "../ui/Sheet";
 import { StarInput } from "../ui/StarInput";
-import { Button, Chip, Logo } from "../ui/primitives";
+import { Button, Chip, FilmRating, Logo } from "../ui/primitives";
 import { DirectorPicker } from "./DirectorPicker";
 import { FilmPicker } from "./FilmPicker";
 
 const STEPS = ["identity", "mode", "favorites", "taste", "takes"] as const;
 type Step = (typeof STEPS)[number];
+const EASE = [0.23, 1, 0.32, 1] as const;
 
 interface Draft {
   displayName: string;
@@ -31,6 +34,7 @@ interface Draft {
   city: string;
   letterboxd: string;
   bio: string;
+  photo: string;
   mode: Mode;
   favorites: (Film | null)[];
   directors: string[];
@@ -52,6 +56,7 @@ function fromProfile(p: Profile | null, locale: "en" | "tr"): Draft {
     city: p?.city ?? "",
     letterboxd: p?.letterboxd ?? "",
     bio: lt(p?.bio, locale),
+    photo: p?.photo ?? "",
     mode: p?.mode ?? "both",
     favorites: [0, 1, 2, 3].map((i) => p?.favorites[i] ?? null),
     directors: p?.directors ?? [],
@@ -85,7 +90,6 @@ function validate(step: Step, d: Draft, t: ReturnType<typeof useI18n>["t"]): Par
 }
 
 function toProfile(d: Draft, existing: Profile | null): Profile {
-  const favorites = d.favorites.filter((f): f is Film => Boolean(f));
   return {
     id: existing?.id ?? newId(),
     displayName: d.displayName.trim(),
@@ -95,13 +99,13 @@ function toProfile(d: Draft, existing: Profile | null): Profile {
     letterboxd: d.letterboxd.trim().replace(/^@/, "") || undefined,
     bio: d.bio.trim(),
     mode: d.mode,
-    favorites,
+    photo: d.photo || undefined,
+    favorites: d.favorites.filter((f): f is Film => Boolean(f)),
     directors: d.directors,
     genres: d.genres,
     hotTake: d.hotTake.trim() || undefined,
     lastWatched: d.lastWatched ? { film: d.lastWatched, rating: d.rating } : undefined,
     doubleFeature: d.doubleFeature ? { film: d.doubleFeature, note: d.doubleFeatureNote.trim() || undefined } : undefined,
-    accent: favorites[0]?.palette.accent ?? "#FF8000",
     createdAt: existing?.createdAt ?? new Date().toISOString(),
   };
 }
@@ -159,6 +163,7 @@ export function OnboardingFlow() {
       city: s.city,
       letterboxd: s.letterboxd,
       bio: s.bio,
+      photo: s.photo,
       mode: s.mode,
       favorites: [...s.favorites],
       directors: [...s.directors],
@@ -199,7 +204,10 @@ export function OnboardingFlow() {
   };
 
   const directorHints = uniqueBy(
-    draft.favorites.filter((f): f is Film => Boolean(f)).map((f) => f.director).filter(Boolean),
+    draft.favorites
+      .filter((f): f is Film => Boolean(f))
+      .map((f) => f.director)
+      .filter(Boolean),
     (d) => d,
   );
 
@@ -208,49 +216,48 @@ export function OnboardingFlow() {
   return (
     <div className="relative z-10 min-h-dvh">
       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:h-20 sm:px-8">
-        <Link href="/">
+        <Link href="/" className="press rounded-lg">
           <Logo />
         </Link>
         <LanguageToggle />
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 sm:px-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 sm:px-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
         <div className="min-w-0">
-          {/* Progress — five reels */}
-          <div className="flex items-center justify-between">
-            <p className="eyebrow">{editing ? t.onboarding.editTitle : t.onboarding.stepOf(stepIndex + 1, STEPS.length)}</p>
+          {/* Progress: five reels */}
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-[13px] text-mist tabular-nums">{editing ? t.onboarding.editTitle : t.onboarding.stepOf(stepIndex + 1, STEPS.length)}</p>
             {!editing && stepIndex === 0 && (
-              <button type="button" onClick={useSample} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-blue hover:underline">
+              <button type="button" onClick={useSample} className="press inline-flex items-center gap-1.5 rounded-full text-[13px] text-amber hover:text-paper">
                 <IconSpark size={15} /> {t.onboarding.useSample}
               </button>
             )}
           </div>
           <div className="mt-3 flex gap-1.5" aria-hidden>
             {STEPS.map((s, i) => (
-              <button
-                key={s}
-                type="button"
-                tabIndex={-1}
-                onClick={() => i < stepIndex && go(i - stepIndex)}
-                className={cn("h-1 flex-1 rounded-full transition-colors duration-500", i <= stepIndex ? "bg-orange" : "bg-white/10")}
-              />
+              <span key={s} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/[0.08]">
+                <span
+                  className="block h-full origin-left rounded-full bg-amber transition-transform duration-300 ease-[var(--ease-out)]"
+                  style={{ transform: `scaleX(${i <= stepIndex ? 1 : 0})` }}
+                />
+              </span>
             ))}
           </div>
 
-          <AnimatePresence mode="wait" custom={direction} initial={false}>
+          <AnimatePresence mode="popLayout" custom={direction} initial={false}>
             <motion.div
               key={step}
               custom={direction}
-              initial={{ opacity: 0, x: 40 * direction }}
+              initial={{ opacity: 0, x: 24 * direction }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -40 * direction }}
-              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-              className="pt-8"
+              exit={{ opacity: 0, x: -24 * direction, transition: { duration: 0.16 } }}
+              transition={{ duration: 0.28, ease: EASE }}
+              className="pt-9"
             >
-              <h1 className="font-serif text-[2.6rem] leading-[1] sm:text-[3.4rem]">{titles.title}</h1>
-              <p className="mt-3 max-w-lg text-[15px] text-mist">{titles.subtitle}</p>
+              <h1 className="pb-1 font-serif text-[2.7rem] leading-[1.02] sm:text-[3.5rem]">{titles.title}</h1>
+              <p className="mt-3 max-w-lg text-[15.5px] leading-relaxed text-mist">{titles.subtitle}</p>
 
-              <div className="mt-9">
+              <div className="mt-10">
                 {step === "identity" && <IdentityStep draft={draft} set={set} errors={showErrors ? errors : {}} />}
                 {step === "mode" && <ModeStep value={draft.mode} onChange={(m) => set("mode", m)} />}
                 {step === "favorites" && (
@@ -262,14 +269,18 @@ export function OnboardingFlow() {
                   />
                 )}
                 {step === "taste" && (
-                  <div className="flex flex-col gap-9">
+                  <div className="flex flex-col gap-10">
                     <Field label={t.onboarding.fields.directors} hint={t.onboarding.fields.directorsHint} error={showErrors ? errors.directors : undefined}>
                       <DirectorPicker value={draft.directors} onChange={(v) => set("directors", v)} hints={directorHints} />
                     </Field>
                     <Field label={t.onboarding.fields.genres} error={showErrors ? errors.genres : undefined}>
                       <div className="flex flex-wrap gap-2">
                         {GENRES.map((g) => (
-                          <Chip key={g.id} active={draft.genres.includes(g.id)} onClick={() => set("genres", draft.genres.includes(g.id) ? draft.genres.filter((x) => x !== g.id) : [...draft.genres, g.id])}>
+                          <Chip
+                            key={g.id}
+                            active={draft.genres.includes(g.id)}
+                            onClick={() => set("genres", draft.genres.includes(g.id) ? draft.genres.filter((x) => x !== g.id) : [...draft.genres, g.id])}
+                          >
                             {g.label[locale]}
                           </Chip>
                         ))}
@@ -284,15 +295,15 @@ export function OnboardingFlow() {
 
           {/* Mobile preview on the last step */}
           {step === "takes" && (
-            <div className="mt-12 lg:hidden">
-              <p className="eyebrow mb-3">{t.onboarding.previewTitle}</p>
-              <div className="h-[600px]">
+            <div className="mt-14 lg:hidden">
+              <p className="mb-3 text-[13px] text-mist">{t.onboarding.previewTitle}</p>
+              <div className="h-[620px]">
                 <ProfileCard profile={preview} />
               </div>
             </div>
           )}
 
-          <div className="sticky bottom-0 z-10 -mx-5 mt-12 flex items-center justify-between gap-3 border-t border-line bg-ink/90 px-5 py-4 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
+          <div className="sticky bottom-0 z-10 -mx-5 mt-12 flex items-center justify-between gap-3 border-t border-line bg-ink/85 px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
             <Button variant="ghost" onClick={() => (stepIndex === 0 ? router.push(editing ? "/profile" : "/") : go(-1))}>
               <IconArrowLeft size={16} /> {t.common.back}
             </Button>
@@ -311,22 +322,22 @@ export function OnboardingFlow() {
         {/* Live preview (desktop) */}
         <aside className="hidden lg:block">
           <div className="sticky top-8">
-            <p className="eyebrow mb-3">{t.onboarding.previewTitle}</p>
-            <div className="h-[min(720px,calc(100dvh-8rem))]">
+            <p className="mb-3 text-[13px] text-mist">{t.onboarding.previewTitle}</p>
+            <div className="h-[min(700px,calc(100dvh-8rem))]">
               <ProfileCard profile={preview} />
             </div>
           </div>
         </aside>
       </div>
 
-      <Disclaimer className="mx-auto max-w-6xl px-5 pb-10 sm:px-8" withTmdb />
+      <Disclaimer className="mx-auto max-w-6xl px-5 pb-10 sm:px-8" withSources />
 
       <Sheet
         open={picker !== null}
         onClose={() => setPicker(null)}
         wide
         title={picker?.kind === "lastWatched" ? t.onboarding.fields.lastWatched : picker?.kind === "doubleFeature" ? t.onboarding.fields.doubleFeature : t.onboarding.steps.favorites.title}
-        subtitle={picker?.kind === "favorite" ? t.onboarding.errors.favorites(draft.favorites.filter(Boolean).length) : undefined}
+        subtitle={picker?.kind === "favorite" ? favoritesHint(draft.favorites.filter(Boolean).length, t) : undefined}
       >
         <FilmPicker
           onSelect={onPick}
@@ -347,48 +358,132 @@ export function OnboardingFlow() {
   );
 }
 
+const favoritesHint = (n: number, t: ReturnType<typeof useI18n>["t"]) => (n >= 4 ? t.onboarding.favoritesFull : t.onboarding.errors.favorites(n));
+
+/** The live preview card: placeholders render as quiet dark slates, never fake art. */
 function previewProfile(d: Draft, existing: Profile | null): Profile {
   const p = toProfile(d, existing);
   return {
     ...p,
-    displayName: p.displayName || "—",
+    displayName: p.displayName || "…",
     username: p.username || "you",
     age: p.age || 18,
     city: p.city || "…",
-    favorites: [0, 1, 2, 3].map(
-      (i) =>
-        d.favorites[i] ?? {
-          id: `empty-${i}`,
-          title: "?",
-          year: 0,
-          director: "",
-          genres: [],
-          palette: { bg: "#1B2228", fg: "#4a5866", accent: "#222b33" },
-          motif: "frame" as const,
-        },
-    ),
+    favorites: [0, 1, 2, 3].map((i) => d.favorites[i] ?? { id: `empty-${i}`, title: "", year: 0, director: "", genres: [] }),
   };
 }
 
 // -- Steps ---------------------------------------------------------------------
 
-function Field({ label, hint, error, children, optional }: { label: string; hint?: string; error?: string; children: ReactNode; optional?: boolean }) {
+function Field({
+  label,
+  hint,
+  counter,
+  error,
+  children,
+  optional,
+}: {
+  label: string;
+  /** Helper text, under the label. */
+  hint?: string;
+  /** e.g. "12/200", right-aligned. */
+  counter?: string;
+  error?: string;
+  children: ReactNode;
+  optional?: boolean;
+}) {
   const { t } = useI18n();
   return (
     <div>
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <span className="text-[13px] font-semibold text-paper">
-          {label}
-          {optional && <span className="ml-1.5 font-normal text-dim">· {t.common.optional}</span>}
-        </span>
-        {hint && <span className="text-right text-[12px] text-dim">{hint}</span>}
+      <div className="mb-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-[14px] font-medium text-paper">
+            {label}
+            {optional && <span className="ml-1.5 font-normal text-dim">{t.common.optional}</span>}
+          </span>
+          {counter && <span className="shrink-0 text-[12px] text-dim tabular-nums">{counter}</span>}
+        </div>
+        {hint && <p className="mt-0.5 text-[12.5px] leading-snug text-dim">{hint}</p>}
       </div>
       {children}
       {error && (
-        <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-2 text-[12.5px] text-orange" role="alert">
+        <motion.p initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }} className="mt-2 text-[13px] text-danger" role="alert">
           {error}
         </motion.p>
       )}
+    </div>
+  );
+}
+
+function PhotoField({ draft, set }: { draft: Draft; set: <K extends keyof Draft>(k: K, v: Draft[K]) => void }) {
+  const { t } = useI18n();
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      set("photo", await preparePortrait(file));
+    } catch {
+      setError(t.onboarding.fields.photoError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-5">
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          void onFile(e.dataTransfer.files[0]);
+        }}
+        className={cn(
+          "press relative aspect-[4/5] w-28 shrink-0 overflow-hidden rounded-2xl sm:w-32",
+          draft.photo ? "bg-card-2" : "border border-dashed border-line-strong text-mist hover:border-amber/50 hover:text-paper",
+        )}
+        aria-label={draft.photo ? t.onboarding.fields.photoChange : t.onboarding.fields.photoAdd}
+      >
+        {draft.photo ? (
+          <>
+            <Portrait person={{ displayName: draft.displayName, photo: draft.photo, favorites: [] }} sizes="128px" />
+            <span className="pointer-events-none absolute inset-0 rounded-[inherit] media-edge" aria-hidden />
+          </>
+        ) : (
+          <span className="flex h-full flex-col items-center justify-center gap-2">
+            <IconCamera size={24} weight="light" />
+            <span className="text-[12px]">{busy ? "…" : t.onboarding.fields.photoAdd}</span>
+          </span>
+        )}
+      </button>
+      <div className="min-w-0">
+        <p className="text-[14px] font-medium text-paper">
+          {t.onboarding.fields.photo} <span className="font-normal text-dim">{t.common.optional}</span>
+        </p>
+        <p className="mt-1 max-w-xs text-[13px] leading-relaxed text-mist">{t.onboarding.fields.photoHint}</p>
+        <div className="mt-3 flex gap-2">
+          <Button size="sm" variant="subtle" onClick={() => input.current?.click()} disabled={busy}>
+            {draft.photo ? t.onboarding.fields.photoChange : t.onboarding.fields.photoAdd}
+          </Button>
+          {draft.photo && (
+            <Button size="sm" variant="ghost" onClick={() => set("photo", "")}>
+              {t.onboarding.remove}
+            </Button>
+          )}
+        </div>
+        {error && (
+          <p className="mt-2 text-[13px] text-danger" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
     </div>
   );
 }
@@ -397,7 +492,10 @@ function IdentityStep({ draft, set, errors }: { draft: Draft; set: <K extends ke
   const { t } = useI18n();
   const F = t.onboarding.fields;
   return (
-    <div className="grid gap-6 sm:grid-cols-2">
+    <div className="grid gap-7 sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <PhotoField draft={draft} set={set} />
+      </div>
       <Field label={F.displayName} error={errors.displayName}>
         <input className="field" value={draft.displayName} onChange={(e) => set("displayName", e.target.value)} placeholder={F.displayNamePh} autoComplete="given-name" maxLength={60} />
       </Field>
@@ -407,7 +505,15 @@ function IdentityStep({ draft, set, errors }: { draft: Draft; set: <K extends ke
           <input
             className="field pl-8"
             value={draft.username}
-            onChange={(e) => set("username", e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 20))}
+            onChange={(e) =>
+              set(
+                "username",
+                e.target.value
+                  .toLowerCase()
+                  .replace(/[^a-z0-9._]/g, "")
+                  .slice(0, 20),
+              )
+            }
             placeholder={F.usernamePh}
             autoCapitalize="none"
             autoCorrect="off"
@@ -423,9 +529,9 @@ function IdentityStep({ draft, set, errors }: { draft: Draft; set: <K extends ke
       </Field>
       <Field label={F.letterboxd} hint={F.letterboxdHint} optional>
         <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[12px] text-dim">letterboxd.com/</span>
+          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[13px] text-dim">letterboxd.com/</span>
           <input
-            className="field pl-[7.4rem]"
+            className="field pl-[7.6rem]"
             value={draft.letterboxd}
             onChange={(e) => set("letterboxd", e.target.value.replace(/[^A-Za-z0-9_]/g, "").slice(0, 40))}
             placeholder="username"
@@ -435,8 +541,8 @@ function IdentityStep({ draft, set, errors }: { draft: Draft; set: <K extends ke
         </div>
       </Field>
       <div className="sm:col-span-2">
-        <Field label={F.bio} hint={`${draft.bio.length}/240`} optional>
-          <textarea className="field min-h-24 resize-none" value={draft.bio} onChange={(e) => set("bio", e.target.value.slice(0, 240))} placeholder={F.bioPh} rows={3} />
+        <Field label={F.bio} counter={`${draft.bio.length}/240`} optional>
+          <textarea className="field min-h-24 resize-none leading-relaxed" value={draft.bio} onChange={(e) => set("bio", e.target.value.slice(0, 240))} placeholder={F.bioPh} rows={3} />
         </Field>
       </div>
     </div>
@@ -445,35 +551,34 @@ function IdentityStep({ draft, set, errors }: { draft: Draft; set: <K extends ke
 
 function ModeStep({ value, onChange }: { value: Mode; onChange: (m: Mode) => void }) {
   const { t } = useI18n();
-  const options: { id: Mode; color: string; glyph: string }[] = [
-    { id: "date", color: "#FF8000", glyph: "♥" },
-    { id: "buddy", color: "#40BCF4", glyph: "🎞" },
-    { id: "both", color: "#00E054", glyph: "✦" },
-  ];
+  const options: Mode[] = ["date", "buddy", "both"];
   return (
     <div role="radiogroup" className="grid gap-3 sm:grid-cols-3">
-      {options.map((o) => {
-        const active = value === o.id;
+      {options.map((id) => {
+        const active = value === id;
         return (
-          <motion.button
-            key={o.id}
+          <button
+            key={id}
             type="button"
             role="radio"
             aria-checked={active}
-            onClick={() => onChange(o.id)}
-            whileTap={{ scale: 0.98 }}
-            className={cn("relative flex flex-col items-start gap-4 overflow-hidden rounded-2xl border p-5 text-left transition-colors duration-300", active ? "bg-card" : "border-line hover:border-line-strong")}
-            style={active ? { borderColor: `${o.color}88` } : undefined}
+            onClick={() => onChange(id)}
+            className={cn(
+              "press relative flex min-h-40 flex-col justify-between rounded-2xl border p-5 text-left",
+              active ? "border-amber/60 bg-amber/[0.06]" : "border-line hover:border-line-strong hover:bg-white/[0.02]",
+            )}
           >
-            {active && <motion.span layoutId="mode-glow" className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(80% 80% at 0% 0%, ${o.color}22, transparent 70%)` }} />}
-            <span className="relative grid h-11 w-11 place-items-center rounded-full text-lg" style={{ background: `${o.color}1f`, color: o.color }}>
-              {o.glyph}
+            <span
+              className={cn("grid h-6 w-6 place-items-center rounded-full border transition-colors duration-150", active ? "border-amber bg-amber text-ink" : "border-line-strong text-transparent")}
+              aria-hidden
+            >
+              <IconCheck size={12} />
             </span>
-            <span className="relative">
-              <span className="block font-serif text-[1.7rem] leading-none">{t.modes[o.id]}</span>
-              <span className="mt-2 block text-[13px] leading-snug text-mist">{t.modeDescriptions[o.id]}</span>
+            <span>
+              <span className="block font-serif text-[1.85rem] leading-none">{t.modes[id]}</span>
+              <span className="mt-2 block text-[13.5px] leading-snug text-mist">{t.modeDescriptions[id]}</span>
             </span>
-          </motion.button>
+          </button>
         );
       })}
     </div>
@@ -486,17 +591,17 @@ function FavoritesStep({ favorites, onOpen, onRemove, error }: { favorites: (Fil
     <div>
       <div className="grid grid-cols-4 gap-3 sm:gap-4">
         {favorites.map((f, i) => (
-          <div key={i} className="flex flex-col gap-2">
+          <div key={i} className="flex min-w-0 flex-col gap-2">
             {f ? (
-              <motion.div layout initial={{ opacity: 0, scale: 0.9, rotate: -2 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} className="group relative">
-                <button type="button" onClick={() => onOpen(i)} className="block w-full" aria-label={`${t.onboarding.fields.change}: ${f.title}`}>
-                  <Poster film={f} rounded="rounded-lg" />
+              <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.22, ease: EASE }} className="relative">
+                <button type="button" onClick={() => onOpen(i)} className="press block w-full" aria-label={`${t.onboarding.fields.change}: ${f.title}`}>
+                  <Poster film={f} sizes="(min-width: 640px) 160px, 22vw" />
                 </button>
                 <button
                   type="button"
                   onClick={() => onRemove(i)}
                   aria-label={`${t.onboarding.remove} ${f.title}`}
-                  className="absolute -top-2 -right-2 grid h-7 w-7 place-items-center rounded-full border border-line-strong bg-ink text-mist shadow-lg transition-colors hover:text-paper"
+                  className="press hit glass absolute -top-2 -right-2 grid h-8 w-8 place-items-center rounded-full text-paper/80 hover:text-paper"
                 >
                   <IconX size={13} />
                 </button>
@@ -505,20 +610,20 @@ function FavoritesStep({ favorites, onOpen, onRemove, error }: { favorites: (Fil
               <button
                 type="button"
                 onClick={() => onOpen(i)}
-                className="grid aspect-[2/3] w-full place-items-center rounded-lg border border-dashed border-line-strong text-dim transition-colors hover:border-orange/60 hover:text-orange"
+                className="press grid aspect-[2/3] w-full place-items-center rounded-md border border-dashed border-line-strong text-dim hover:border-amber/50 hover:text-amber"
               >
                 <span className="flex flex-col items-center gap-1.5">
-                  <IconPlus size={22} />
-                  <span className="text-[11px] font-medium tabular-nums">{t.onboarding.slot(i + 1)}</span>
+                  <IconPlus size={22} weight="light" />
+                  <span className="text-[11.5px] tabular-nums">{t.onboarding.slot(i + 1)}</span>
                 </span>
               </button>
             )}
-            <span className="line-clamp-1 text-center text-[11.5px] text-mist">{f ? `${f.title}` : " "}</span>
+            <span className="line-clamp-1 text-center text-[12px] text-mist">{f ? f.title : " "}</span>
           </div>
         ))}
       </div>
       {error && (
-        <p className="mt-4 text-[12.5px] text-orange" role="alert">
+        <p className="mt-4 text-[13px] text-danger" role="alert">
           {error}
         </p>
       )}
@@ -530,10 +635,10 @@ function TakesStep({ draft, set, openPicker }: { draft: Draft; set: <K extends k
   const { t } = useI18n();
   const F = t.onboarding.fields;
   return (
-    <div className="flex flex-col gap-9">
-      <Field label={F.hotTake} hint={`${draft.hotTake.length}/200`} optional>
+    <div className="flex flex-col gap-10">
+      <Field label={F.hotTake} counter={`${draft.hotTake.length}/200`} optional>
         <textarea
-          className="field min-h-24 resize-none font-serif text-[1.25rem] leading-snug"
+          className="field min-h-24 resize-none font-serif text-[1.3rem] leading-snug italic"
           value={draft.hotTake}
           onChange={(e) => set("hotTake", e.target.value.slice(0, 200))}
           placeholder={F.hotTakePh}
@@ -541,12 +646,12 @@ function TakesStep({ draft, set, openPicker }: { draft: Draft; set: <K extends k
         />
       </Field>
 
-      <div className="grid gap-6 sm:grid-cols-2">
-        <Field label={F.lastWatched} optional>
+      <div className="grid gap-8 sm:grid-cols-2">
+        <Field label={F.lastWatched} hint={F.lastWatchedHint} optional>
           <FilmSlot film={draft.lastWatched} onOpen={() => openPicker({ kind: "lastWatched" })} onClear={() => set("lastWatched", null)}>
             {draft.lastWatched && (
               <div className="mt-2">
-                <span className="mb-1 block text-[11px] text-dim">{F.rating}</span>
+                <span className="mb-0.5 block text-[12px] text-dim">{F.rating}</span>
                 <StarInput value={draft.rating} onChange={(v) => set("rating", v)} label={F.rating} />
               </div>
             )}
@@ -578,28 +683,31 @@ function FilmSlot({ film, onOpen, onClear, children, accent }: { film: Film | nu
         type="button"
         onClick={onOpen}
         className={cn(
-          "flex h-24 w-full items-center gap-3 rounded-2xl border border-dashed px-4 text-[14px] transition-colors",
-          accent ? "border-blue/40 text-blue hover:bg-blue/5" : "border-line-strong text-mist hover:text-paper",
+          "press flex h-24 w-full items-center gap-3 rounded-2xl border border-dashed px-4 text-[14px]",
+          accent ? "border-amber/40 text-amber hover:bg-amber/[0.05]" : "border-line-strong text-mist hover:text-paper",
         )}
       >
         {accent ? <IconTicket size={20} /> : <IconPlus size={20} />} {t.onboarding.fields.chooseFilm}
       </button>
     );
   return (
-    <div className={cn("flex gap-3.5 rounded-2xl border p-3", accent ? "border-blue/30 bg-blue/[0.04]" : "border-line")}>
-      <button type="button" onClick={onOpen} className="w-16 shrink-0" aria-label={t.onboarding.fields.change}>
-        <Poster film={film} rounded="rounded" />
+    <div className="flex gap-4">
+      <button type="button" onClick={onOpen} className="press w-16 shrink-0" aria-label={t.onboarding.fields.change}>
+        <Poster film={film} sizes="64px" />
       </button>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="truncate text-[14px] font-semibold">{film.title}</div>
-            <div className="truncate text-[12px] text-mist tabular-nums">
-              {film.year}
-              {film.director && ` · ${film.director}`}
+            <div className="truncate font-serif text-[1.2rem] leading-tight">{film.title}</div>
+            <div className="mt-0.5 flex items-baseline gap-2 truncate text-[12.5px] text-mist tabular-nums">
+              <span className="truncate">
+                {film.year}
+                {film.director && ` · ${film.director}`}
+              </span>
+              <FilmRating film={film} />
             </div>
           </div>
-          <button type="button" onClick={onClear} aria-label={t.onboarding.remove} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-dim hover:text-paper">
+          <button type="button" onClick={onClear} aria-label={t.onboarding.remove} className="press hit -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-dim hover:text-paper">
             <IconX size={14} />
           </button>
         </div>

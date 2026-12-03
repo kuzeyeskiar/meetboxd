@@ -51,7 +51,7 @@ export function StarInput({ value, onChange, label }: { value: number; onChange:
             >
               <span className="absolute inset-0 flex items-center justify-center text-white/12">★</span>
               <span
-                className={cn("absolute inset-0 flex items-center justify-center overflow-hidden text-green transition-[clip-path] duration-150")}
+                className={cn("absolute inset-0 flex items-center justify-center overflow-hidden text-amber transition-[clip-path] duration-150")}
                 style={{ clipPath: `inset(0 ${100 - fill * 100}% 0 0)` }}
               >
                 ★

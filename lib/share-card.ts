@@ -1,12 +1,20 @@
 /**
- * Renders the shareable "Double Feature" match card to a PNG (1080×1350,
- * Instagram portrait). Uses only editorial posters so the canvas is never
- * tainted by cross-origin images and always renders.
+ * Renders the shareable "Double Feature" match card to a 1080×1350 canvas
+ * (Instagram portrait) with the real portraits and posters. Every image host
+ * we use (IMDb/Amazon, TMDB, Unsplash) sends `Access-Control-Allow-Origin: *`,
+ * so with `crossOrigin = "anonymous"` the canvas stays exportable. Any image
+ * that fails is drawn as a quiet title slate instead, so the card always renders.
  */
+import { sizedImage } from "./images";
 import type { Film, Profile } from "./types";
 
 const W = 1080;
 const H = 1350;
+const INK = "#0B0E11";
+const CARD = "#1A2026";
+const PAPER = "#F5F1E8";
+const MIST = "#8E9BA8";
+const AMBER = "#E8923A";
 
 interface CardInput {
   me: Profile;
@@ -15,6 +23,8 @@ interface CardInput {
   title: string;
   youLabel: string;
   footer: string;
+  /** Localised "91%" / "%91" */
+  percent: string;
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -25,6 +35,30 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.arcTo(x, y + h, x, y, r);
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
+}
+
+function loadImage(src: string | undefined): Promise<HTMLImageElement | null> {
+  if (!src) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.decoding = "async";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+/** object-fit: cover into (x, y, w, h), clipped to a rounded rect. */
+function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, r: number, focusY = 0.3) {
+  ctx.save();
+  roundRect(ctx, x, y, w, h, r);
+  ctx.clip();
+  const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) * focusY, dw, dh);
+  ctx.restore();
 }
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
@@ -43,24 +77,23 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, max
   return lines;
 }
 
-function drawPoster(ctx: CanvasRenderingContext2D, f: Film, x: number, y: number, w: number, h: number) {
+function drawSlate(ctx: CanvasRenderingContext2D, f: Film, x: number, y: number, w: number, h: number) {
   ctx.save();
-  roundRect(ctx, x, y, w, h, 14);
-  ctx.clip();
-  ctx.fillStyle = f.palette.bg;
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = f.palette.accent;
-  ctx.beginPath();
-  ctx.arc(x + w / 2, y + h * 0.33, w * 0.3, 0, Math.PI * 2);
+  roundRect(ctx, x, y, w, h, 10);
+  ctx.fillStyle = CARD;
   ctx.fill();
-  ctx.fillStyle = f.palette.fg;
-  ctx.font = `400 ${Math.round(w * 0.14)}px "Instrument Serif", Georgia, serif`;
-  const lines = wrap(ctx, f.title, w - 28, 3);
-  lines.forEach((l, i) => ctx.fillText(l, x + 14, y + h - 22 - (lines.length - 1 - i) * w * 0.14));
+  ctx.clip();
+  ctx.fillStyle = PAPER;
+  ctx.font = `400 ${Math.round(w * 0.15)}px "Instrument Serif", Georgia, serif`;
+  const lines = wrap(ctx, f.title, w - 20, 3);
+  lines.forEach((l, i) => ctx.fillText(l, x + 10, y + h - 14 - (lines.length - 1 - i) * w * 0.15));
   ctx.restore();
+}
+
+function hairline(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.strokeStyle = "rgba(255,255,255,0.12)";
   ctx.lineWidth = 2;
-  roundRect(ctx, x, y, w, h, 14);
+  roundRect(ctx, x + 1, y + 1, w - 2, h - 2, r);
   ctx.stroke();
 }
 
@@ -69,82 +102,116 @@ export async function renderShareCard(input: CardInput): Promise<HTMLCanvasEleme
     await Promise.all([
       document.fonts.load('400 120px "Instrument Serif"'),
       document.fonts.load('italic 400 120px "Instrument Serif"'),
-      document.fonts.load('600 40px "Inter Variable"'),
+      document.fonts.load('500 40px "Geist Variable"'),
     ]).catch(() => undefined);
   }
+
+  const portraitW = 360;
+  const portraitH = 470;
+  const posterW = 108;
+  const posterH = 162;
+  const [mePhoto, themPhoto, ...posters] = await Promise.all([
+    loadImage(input.me.photo ? sizedImage(input.me.photo, portraitW * 2, { ratio: 1.3 }) : input.me.favorites[0]?.posterUrl && sizedImage(input.me.favorites[0].posterUrl, portraitW * 2)),
+    loadImage(input.them.photo ? sizedImage(input.them.photo, portraitW * 2, { ratio: 1.3 }) : input.them.favorites[0]?.posterUrl && sizedImage(input.them.favorites[0].posterUrl, portraitW * 2)),
+    ...[...input.me.favorites.slice(0, 4), ...input.them.favorites.slice(0, 4)].map((f) => loadImage(f.posterUrl && sizedImage(f.posterUrl, posterW * 2))),
+  ]);
+
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
 
-  // Background
-  ctx.fillStyle = "#111519";
+  // Darkroom background with one warm light from above
+  ctx.fillStyle = INK;
   ctx.fillRect(0, 0, W, H);
-  const glowA = ctx.createRadialGradient(140, 180, 0, 140, 180, 700);
-  glowA.addColorStop(0, `${input.me.accent}55`);
-  glowA.addColorStop(1, "transparent");
-  ctx.fillStyle = glowA;
+  const glow = ctx.createRadialGradient(W / 2, -120, 0, W / 2, -120, 900);
+  glow.addColorStop(0, "rgba(232,146,58,0.16)");
+  glow.addColorStop(1, "rgba(232,146,58,0)");
+  ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
-  const glowB = ctx.createRadialGradient(W - 140, H - 200, 0, W - 140, H - 200, 700);
-  glowB.addColorStop(0, `${input.them.accent}55`);
-  glowB.addColorStop(1, "transparent");
-  ctx.fillStyle = glowB;
-  ctx.fillRect(0, 0, W, H);
-
-  // Film perforations
-  ctx.fillStyle = "rgba(255,255,255,0.06)";
-  for (let x = 30; x < W; x += 60) {
-    roundRect(ctx, x, 28, 30, 18, 4);
-    ctx.fill();
-    roundRect(ctx, x, H - 46, 30, 18, 4);
-    ctx.fill();
-  }
 
   // Wordmark
-  const dots: [string, number][] = [["#FF8000", 80], ["#40BCF4", 104]];
-  dots.forEach(([c, x]) => {
-    ctx.fillStyle = c;
-    roundRect(ctx, x, 96, 22, 30, 5);
-    ctx.fill();
-  });
-  ctx.fillStyle = "#00E054";
-  roundRect(ctx, 97, 104, 12, 12, 6);
+  ctx.fillStyle = AMBER;
+  roundRect(ctx, 72, 66, 22, 32, 4);
   ctx.fill();
-  ctx.fillStyle = "#F4F1EA";
-  ctx.font = '400 46px "Instrument Serif", Georgia, serif';
-  ctx.fillText("Meetboxd", 142, 126);
+  ctx.strokeStyle = PAPER;
+  ctx.lineWidth = 2.5;
+  roundRect(ctx, 101, 68, 20, 29, 3);
+  ctx.stroke();
+  ctx.fillStyle = PAPER;
+  ctx.font = '400 42px "Instrument Serif", Georgia, serif';
+  ctx.fillText("Meetboxd", 136, 96);
 
-  // Title
-  ctx.font = 'italic 400 112px "Instrument Serif", Georgia, serif';
-  ctx.fillStyle = "#F4F1EA";
-  const titleLines = wrap(ctx, input.title, W - 160, 2);
-  titleLines.forEach((l, i) => ctx.fillText(l, 80, 270 + i * 110));
-  const afterTitle = 270 + (titleLines.length - 1) * 110 + 70;
-
-  // Rows of posters
-  const pw = 200;
-  const ph = 300;
-  const gap = 24;
-  const rowX = 80;
-  const drawRow = (p: Profile, label: string, y: number) => {
-    ctx.fillStyle = "#9AB0C4";
-    ctx.font = '600 26px "Inter Variable", Inter, sans-serif';
-    ctx.fillText(label.toUpperCase(), rowX, y - 18);
-    p.favorites.slice(0, 4).forEach((f, i) => drawPoster(ctx, f, rowX + i * (pw + gap), y, pw, ph));
+  // Portraits, slightly turned toward each other
+  const drawPortrait = (img: HTMLImageElement | null, cx: number, angle: number) => {
+    ctx.save();
+    ctx.translate(cx, 150 + portraitH / 2);
+    ctx.rotate(angle);
+    const x = -portraitW / 2;
+    const y = -portraitH / 2;
+    ctx.shadowColor = "rgba(2,4,7,0.7)";
+    ctx.shadowBlur = 50;
+    ctx.shadowOffsetY = 24;
+    roundRect(ctx, x, y, portraitW, portraitH, 30);
+    ctx.fillStyle = CARD;
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    if (img) drawCover(ctx, img, x, y, portraitW, portraitH, 30);
+    hairline(ctx, x, y, portraitW, portraitH, 30);
+    ctx.restore();
   };
-  drawRow(input.me, `${input.youLabel} · ${input.me.displayName}`, afterTitle + 40);
-  drawRow(input.them, input.them.displayName, afterTitle + 40 + ph + 90);
+  drawPortrait(mePhoto, W / 2 - 170, -0.07);
+  drawPortrait(themPhoto, W / 2 + 170, 0.07);
 
-  // Score
-  const scoreY = H - 110;
-  ctx.font = '700 92px "Inter Variable", Inter, sans-serif';
-  ctx.fillStyle = input.score >= 75 ? "#00E054" : input.score >= 50 ? "#40BCF4" : "#FF8000";
-  const scoreText = `${input.score}%`;
-  ctx.fillText(scoreText, 80, scoreY);
-  const sw = ctx.measureText(scoreText).width;
-  ctx.font = '500 28px "Inter Variable", Inter, sans-serif';
-  ctx.fillStyle = "#9AB0C4";
-  ctx.fillText(input.footer, 80 + sw + 28, scoreY - 12);
+  // Title + score
+  ctx.textAlign = "center";
+  ctx.fillStyle = PAPER;
+  ctx.font = 'italic 400 96px "Instrument Serif", Georgia, serif';
+  ctx.fillText(input.title, W / 2, 770);
+  ctx.font = '400 84px "Instrument Serif", Georgia, serif';
+  ctx.fillStyle = AMBER;
+  const scoreW = ctx.measureText(input.percent).width;
+  ctx.font = '500 30px "Geist Variable", system-ui, sans-serif';
+  const footW = ctx.measureText(input.footer).width;
+  const total = scoreW + 18 + footW;
+  ctx.textAlign = "left";
+  ctx.font = '400 84px "Instrument Serif", Georgia, serif';
+  ctx.fillText(input.percent, W / 2 - total / 2, 880);
+  ctx.font = '500 30px "Geist Variable", system-ui, sans-serif';
+  ctx.fillStyle = MIST;
+  ctx.fillText(input.footer, W / 2 - total / 2 + scoreW + 18, 872);
+
+  // Four Favorites, side by side
+  const gap = 12;
+  const groupW = posterW * 4 + gap * 3;
+  const groupGap = 56;
+  const startX = (W - (groupW * 2 + groupGap)) / 2;
+  const rowY = 1010;
+  const groups: [Profile, string, number][] = [
+    [input.me, `${input.youLabel} · ${input.me.displayName.split(" ")[0]}`, startX],
+    [input.them, input.them.displayName.split(" ")[0]!, startX + groupW + groupGap],
+  ];
+  groups.forEach(([p, label, gx], gi) => {
+    ctx.fillStyle = MIST;
+    ctx.font = '500 24px "Geist Variable", system-ui, sans-serif';
+    ctx.fillText(label, gx, rowY - 22);
+    p.favorites.slice(0, 4).forEach((f, i) => {
+      const x = gx + i * (posterW + gap);
+      const img = posters[gi * 4 + i];
+      if (img) drawCover(ctx, img, x, rowY, posterW, posterH, 10, 0.5);
+      else drawSlate(ctx, f, x, rowY, posterW, posterH);
+      hairline(ctx, x, rowY, posterW, posterH, 10);
+    });
+  });
+
+  // Footer rule
+  ctx.fillStyle = "rgba(255,255,255,0.08)";
+  ctx.fillRect(72, H - 110, W - 144, 2);
+  ctx.fillStyle = MIST;
+  ctx.font = '500 24px "Geist Variable", system-ui, sans-serif';
+  ctx.fillText("meetboxd", 72, H - 62);
+  ctx.textAlign = "right";
+  ctx.fillText(`${input.me.displayName.split(" ")[0]} × ${input.them.displayName.split(" ")[0]}`, W - 72, H - 62);
 
   return canvas;
 }

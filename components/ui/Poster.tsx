@@ -1,68 +1,89 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
-import { cachedPoster, isTmdbEnabled, resolvePoster } from "@/lib/tmdb";
+import { posterLoader } from "@/lib/images";
+import { cachedPoster, resolvePoster } from "@/lib/tmdb";
 import type { Film } from "@/lib/types";
 import { cn, filmKey } from "@/lib/utils";
 
 /**
- * Poster artwork for a film.
- * Always renders an editorial, Criterion-style poster built from the film's
- * palette. When a real poster is known (TMDB) it fades in on top — and if it
- * fails to load it's simply dropped. A broken image is never shown.
+ * Real 2:3 poster art (IMDb / TMDB CDNs, sized at the edge).
+ * The box is sized before the image arrives, so nothing shifts; the art fades
+ * in once decoded. If a film genuinely has no poster, or the CDN fails, a
+ * quiet typographic slate (title + year) stands in. Never invented artwork.
  */
 export function Poster({
   film,
   className,
   rounded = "rounded-md",
-  priority = false,
+  sizes = "160px",
+  preload = false,
+  shadow = true,
 }: {
   film: Film;
   className?: string;
   rounded?: string;
-  priority?: boolean;
+  /** Rendered width hint for the srcset, e.g. "(min-width: 640px) 120px, 22vw". */
+  sizes?: string;
+  preload?: boolean;
+  shadow?: boolean;
 }) {
   const url = usePosterUrl(film);
-  const [loaded, setLoaded] = useState<string | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
-  const showImg = url && failed !== url;
+  const [state, setState] = useState<{ url: string | null; status: "loaded" | "failed" } | null>(null);
+  const loaded = state?.url === url && state.status === "loaded";
+  const failed = state?.url === url && state.status === "failed";
+  const showSlate = !url || failed;
 
   return (
     <div
-      className={cn("poster-box relative aspect-[2/3] self-start overflow-hidden bg-card-2", rounded, className)}
-      style={{ boxShadow: "var(--shadow-poster)" }}
+      className={cn("relative aspect-[2/3] shrink-0 self-start overflow-hidden bg-card-2", rounded, className)}
+      style={shadow ? { boxShadow: "var(--shadow-poster)" } : undefined}
     >
-      <EditorialPoster film={film} />
-      {showImg && (
-        // eslint-disable-next-line @next/next/no-img-element -- remote TMDB art with graceful fallback
-        <img
+      {showSlate ? (
+        <PosterSlate film={film} />
+      ) : (
+        <Image
+          key={url}
           src={url}
-          alt=""
-          loading={priority ? "eager" : "lazy"}
-          decoding="async"
+          alt={`${film.title} (${film.year}) poster`}
+          loader={posterLoader}
+          fill
+          sizes={sizes}
+          preload={preload}
           draggable={false}
-          onLoad={() => setLoaded(url)}
-          onError={() => setFailed(url)}
-          className={cn(
-            "absolute inset-0 h-full w-full object-cover transition-opacity duration-500",
-            loaded === url ? "opacity-100" : "opacity-0",
-          )}
+          data-loaded={loaded}
+          onLoad={() => setState({ url, status: "loaded" })}
+          onError={() => setState({ url, status: "failed" })}
+          className="img-fade object-cover"
         />
       )}
-      <div className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/10" />
-      <span className="sr-only">
-        {film.title} ({film.year})
+      <span className="pointer-events-none absolute inset-0 rounded-[inherit] media-edge" aria-hidden />
+    </div>
+  );
+}
+
+/** Title card for a film without art: a slate, not a fake poster. */
+function PosterSlate({ film }: { film: Film }) {
+  return (
+    <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-b from-card-2 to-card p-[9%] [container-type:inline-size]" role="img" aria-label={`${film.title} (${film.year})`}>
+      <span className="font-serif leading-[0.95] text-paper/90" style={{ fontSize: "clamp(9px, 15cqw, 34px)" }}>
+        {film.title}
+      </span>
+      <span className="mt-[6%] tabular-nums text-mist" style={{ fontSize: "clamp(7px, 7.5cqw, 13px)" }}>
+        {film.year || ""}
       </span>
     </div>
   );
 }
 
+/** Known poster → render immediately. Unknown (older saved films) → look it up once via /api/cinema/search. */
 function usePosterUrl(film: Film): string | null {
   const key = filmKey(film);
   const known = cachedPoster(film);
   const [resolved, setResolved] = useState<{ key: string; url: string | null } | null>(null);
   useEffect(() => {
-    if (known !== undefined || !isTmdbEnabled()) return;
+    if (known !== undefined || !film.title || !film.year) return;
     let alive = true;
     resolvePoster(film).then((url) => alive && setResolved({ key, url }));
     return () => {
@@ -71,95 +92,4 @@ function usePosterUrl(film: Film): string | null {
   }, [film, key, known]);
   if (known !== undefined) return known;
   return resolved?.key === key ? resolved.url : null;
-}
-
-/** Typographic poster generated from palette + motif. */
-export function EditorialPoster({ film }: { film: Film }) {
-  const { bg, fg, accent } = film.palette;
-  return (
-    <div lang="en" className="absolute inset-0 select-none" style={{ background: bg, color: fg }} aria-hidden>
-      <svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
-        <Motif motif={film.motif} fg={fg} accent={accent} bg={bg} />
-      </svg>
-      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-[3cqw] p-[8cqw]">
-        <span className="poster-meta font-semibold uppercase opacity-70">{film.director || "—"}</span>
-        <span className="poster-title font-serif" style={{ textWrap: "balance" }}>
-          {film.title}
-        </span>
-        <span className="poster-meta font-medium tabular-nums opacity-60">{film.year}</span>
-      </div>
-    </div>
-  );
-}
-
-function Motif({ motif, fg, accent, bg }: { motif: Film["motif"]; fg: string; accent: string; bg: string }) {
-  switch (motif) {
-    case "sun":
-      return (
-        <>
-          <circle cx="100" cy="102" r="58" fill={accent} />
-          <line x1="22" y1="160" x2="178" y2="160" stroke={fg} strokeOpacity=".5" strokeWidth="1.2" />
-          <rect x="0" y="160" width="200" height="140" fill={bg} />
-        </>
-      );
-    case "split":
-      return (
-        <>
-          <rect x="0" y="0" width="100" height="186" fill={accent} />
-          <circle cx="132" cy="76" r="20" fill={fg} fillOpacity=".85" />
-          <line x1="100" y1="0" x2="100" y2="186" stroke={fg} strokeOpacity=".3" />
-        </>
-      );
-    case "bands":
-      return (
-        <>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <rect key={i} x="0" y={20 + i * 30} width="200" height="16" fill={accent} fillOpacity={1 - i * 0.18} />
-          ))}
-        </>
-      );
-    case "grid":
-      return (
-        <>
-          {Array.from({ length: 16 }).map((_, i) => {
-            const x = 30 + (i % 4) * 37;
-            const y = 22 + Math.floor(i / 4) * 37;
-            return <rect key={i} x={x} y={y} width="28" height="28" fill={i === 6 ? accent : "none"} stroke={fg} strokeOpacity=".35" />;
-          })}
-        </>
-      );
-    case "diagonal":
-      return (
-        <>
-          <polygon points="0,150 200,10 200,70 0,210" fill={accent} />
-          <circle cx="54" cy="58" r="10" fill={fg} fillOpacity=".8" />
-        </>
-      );
-    case "frame":
-      return (
-        <>
-          <rect x="20" y="20" width="160" height="150" fill="none" stroke={fg} strokeOpacity=".45" />
-          <rect x="54" y="48" width="92" height="94" fill={accent} />
-          <rect x="54" y="48" width="92" height="94" fill="none" stroke={fg} strokeOpacity=".3" transform="translate(8 8)" />
-        </>
-      );
-    case "orbit":
-      return (
-        <>
-          {[64, 48, 32].map((r, i) => (
-            <circle key={r} cx="100" cy="96" r={r} fill="none" stroke={accent} strokeWidth={i === 0 ? 2 : 1.2} strokeOpacity={1 - i * 0.2} />
-          ))}
-          <circle cx="100" cy="96" r="12" fill={accent} />
-          <circle cx="152" cy="62" r="5" fill={fg} />
-        </>
-      );
-    case "stack":
-      return (
-        <>
-          <rect x="36" y="30" width="104" height="104" fill={accent} fillOpacity=".35" />
-          <rect x="50" y="44" width="104" height="104" fill={accent} fillOpacity=".6" />
-          <rect x="64" y="58" width="104" height="104" fill={accent} />
-        </>
-      );
-  }
 }
