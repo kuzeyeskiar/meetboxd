@@ -13,6 +13,7 @@ import { useStore } from "@/lib/store";
 import type { Profile } from "@/lib/types";
 import { cityLabel, upper } from "@/lib/locale-text";
 import { lt } from "@/lib/utils";
+import { FilmButton } from "../dossier/FilmButton";
 import { Disclaimer } from "../layout/Footer";
 import { LanguageToggle } from "../layout/LanguageToggle";
 import { FitText } from "../ui/FitText";
@@ -86,9 +87,9 @@ export function Landing() {
           <ul className="grid grid-cols-4 gap-2.5 p-4 sm:gap-4 sm:p-5">
             {FEATURED.favorites.map((f) => (
               <li key={f.id} className="min-w-0">
-                <div className="border border-line p-[3px]">
+                <FilmButton film={f} className="border border-line p-[3px] hover:border-line-strong">
                   <Poster film={f} sizes="(min-width: 1024px) 13vw, 23vw" preload />
-                </div>
+                </FilmButton>
                 <p lang={captionLang(f)} className="mono mt-2.5 truncate text-[10px] sm:text-[12px]" title={`${f.title} (${f.year})`}>
                   {filmCaption(f)}
                 </p>
@@ -114,7 +115,9 @@ export function Landing() {
         <ul className="no-scrollbar flex min-w-0 flex-1 gap-2.5 overflow-x-auto">
           {STRIP.map((f) => (
             <li key={f.id} className="w-[44vw] shrink-0 sm:w-auto sm:flex-1" title={`${f.title} (${f.year})`}>
-              <Still film={f} sizes="(min-width: 640px) 14vw, 44vw" />
+              <FilmButton film={f}>
+                <Still film={f} sizes="(min-width: 640px) 14vw, 44vw" />
+              </FilmButton>
             </li>
           ))}
         </ul>

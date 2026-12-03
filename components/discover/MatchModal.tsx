@@ -13,6 +13,7 @@ import { canvasToBlob, renderShareCard } from "@/lib/share-card";
 import type { Match, Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { FitText } from "../ui/FitText";
+import { FilmButton } from "../dossier/FilmButton";
 import { Portrait } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
 import { FilmRating, filmCaption, Logo, Mono } from "../ui/primitives";
@@ -143,7 +144,9 @@ function MatchScreen({ match, me, them, onClose }: { match: Match; me: Profile; 
               <ul className="mt-3 grid grid-cols-4 gap-2.5">
                 {p.favorites.map((f) => (
                   <li key={f.id}>
-                    <Poster film={f} sizes="(min-width: 768px) 11vw, 22vw" />
+                    <FilmButton film={f}>
+                      <Poster film={f} sizes="(min-width: 768px) 11vw, 22vw" />
+                    </FilmButton>
                   </li>
                 ))}
               </ul>

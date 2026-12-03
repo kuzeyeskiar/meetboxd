@@ -19,6 +19,7 @@ function useNav() {
   const pathname = usePathname();
   return [
     { href: "/discover", label: t.nav.discover, count: pad(deck.length), unread: 0 },
+    { href: "/archive", label: t.nav.archive, count: null, unread: 0 },
     { href: "/matches", label: t.nav.matches, count: pad(matches.length), unread: totalUnread },
     { href: "/profile", label: t.nav.profile, count: null, unread: 0 },
   ].map((n) => ({ ...n, active: pathname === n.href || pathname.startsWith(`${n.href}/`) }));
@@ -57,7 +58,7 @@ export function TopNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "cell-btn relative flex items-center px-6 font-mono text-[13px] tracking-[0.06em] uppercase",
+              "cell-btn relative flex items-center px-4 font-mono text-[13px] tracking-[0.06em] uppercase xl:px-6",
               i > 0 && "border-l border-line",
               active ? "text-paper" : "text-mist hover:bg-card hover:text-paper",
             )}
@@ -101,24 +102,26 @@ export function TabBar() {
   const nav = useNav();
   const { t } = useI18n();
   return (
-    <nav className="relative z-30 grid shrink-0 grid-cols-3 border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label={t.nav.main}>
+    <nav className="relative z-30 grid shrink-0 grid-cols-4 border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label={t.nav.main}>
       {nav.map(({ href, label, count, unread, active }, i) => (
         <Link
           key={href}
           href={href}
           aria-current={active ? "page" : undefined}
           className={cn(
-            "cell-btn relative flex h-14 items-center justify-center gap-1.5 font-mono text-[11px] tracking-[0.06em] uppercase",
+            "cell-btn relative flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 font-mono text-[10.5px] leading-none tracking-[0.04em] uppercase sm:text-[11px] sm:tracking-[0.06em]",
             i > 0 && "border-l border-line",
             active ? "text-paper" : "text-mist",
           )}
         >
           {active && <span className="absolute inset-x-0 top-0 h-[3px] bg-cobalt" aria-hidden />}
-          <span className="tabular-nums">
-            {label}
-            {count !== null && <span className="text-mist"> · {count}</span>}
-          </span>
-          {unread > 0 && <span className="h-1.5 w-1.5 bg-cobalt" aria-label={t.matches.unread(unread)} />}
+          <span className="max-w-full truncate">{label}</span>
+          {(count !== null || unread > 0) && (
+            <span className="flex items-center gap-1 text-[10px] text-mist tabular-nums">
+              {count}
+              {unread > 0 && <span className="h-1.5 w-1.5 bg-cobalt" aria-label={t.matches.unread(unread)} />}
+            </span>
+          )}
         </Link>
       ))}
     </nav>

@@ -145,3 +145,34 @@ export function altTitle(f: Pick<Film, "title" | "originalTitle" | "country">, l
 export function filmTitleLang(f: Pick<Film, "title" | "originalTitle" | "country">, locale: Locale): Locale {
   return locale === "tr" && isTurkishFilm(f) ? "tr" : "en";
 }
+
+// ---------------------------------------------------------------------------
+// Countries (catalog production countries are stored in English)
+
+const COUNTRY_TR: Record<string, string> = {
+  "Hong Kong": "Hong Kong",
+  "West Germany": "Batı Almanya",
+  USSR: "SSCB",
+  Sweden: "İsveç",
+  France: "Fransa",
+  Belgium: "Belçika",
+  USA: "ABD",
+  UK: "Birleşik Krallık",
+  Germany: "Almanya",
+  Italy: "İtalya",
+  Japan: "Japonya",
+  "South Korea": "Güney Kore",
+  Taiwan: "Tayvan",
+  Iran: "İran",
+  Türkiye: "Türkiye",
+  Norway: "Norveç",
+  Hungary: "Macaristan",
+  Russia: "Rusya",
+  Poland: "Polonya",
+  Spain: "İspanya",
+  Mexico: "Meksika",
+};
+
+export function countryLabel(country: string, locale: Locale): string {
+  return locale === "tr" ? (COUNTRY_TR[country] ?? country) : country;
+}

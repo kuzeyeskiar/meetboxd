@@ -13,6 +13,7 @@ import { useStore } from "@/lib/store";
 import type { Film, Message } from "@/lib/types";
 import { cn, filmKey, uniqueBy } from "@/lib/utils";
 import { ProfileDetail } from "../discover/ProfileDetail";
+import { FilmButton } from "../dossier/FilmButton";
 import { FilmPicker } from "../onboarding/FilmPicker";
 import { IconArrowLeft, IconSend } from "../ui/Icons";
 import { Headshot } from "../ui/Portrait";
@@ -222,7 +223,9 @@ function MatchIntro({ them, matchedAt, highlight }: { them: { displayName: strin
       </Mono>
       <div className="mt-3 grid grid-cols-4 gap-2 sm:w-2/3">
         {them.favorites.map((f) => (
-          <Poster key={f.id} film={f} sizes="96px" />
+          <FilmButton key={f.id} film={f}>
+            <Poster film={f} sizes="96px" />
+          </FilmButton>
         ))}
       </div>
     </div>
@@ -253,14 +256,14 @@ function FilmCard({ film, note, mine }: { film: Film; note?: string; mine: boole
         <span>{t.chat.filmCard}</span>
         <FilmRating film={film} />
       </p>
-      <div className="flex gap-3.5 p-3">
+      <FilmButton film={film} className="flex gap-3.5 p-3 hover:bg-card-2">
         <Poster film={film} className="w-[76px]" sizes="76px" />
         <div className="min-w-0 pt-0.5">
           <p className="display text-[1.65rem] text-paper">{film.title}</p>
           <p className="mono mt-1.5 text-[11px]">{filmCaption(film)}</p>
           {film.runtime ? <p className="mono mt-0.5 text-[11px]">{t.common.minutes(film.runtime)}</p> : null}
         </div>
-      </div>
+      </FilmButton>
       {note && <p className="border-t border-line px-3.5 py-2.5 text-[14px] leading-snug text-paper">{note}</p>}
     </div>
   );

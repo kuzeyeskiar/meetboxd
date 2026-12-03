@@ -11,6 +11,7 @@ import { portraitLoader } from "@/lib/images";
 import type { Profile } from "@/lib/types";
 import { cityLabel, personLang } from "@/lib/locale-text";
 import { cn, filmKey, lt } from "@/lib/utils";
+import { AuteurButton, FilmButton } from "../dossier/FilmButton";
 import { Portrait } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
 import { captionLang, filmCaption, FilmTitle, MatchBlock, Mono, modeText } from "../ui/primitives";
@@ -70,14 +71,14 @@ export function FavoritesCell({ profile, compat, className, preload = false }: {
       <ul className="grid grid-cols-4 gap-2.5 sm:gap-4">
         {profile.favorites.slice(0, 4).map((f) => (
           <li key={f.id} className="min-w-0">
-            <div className="relative">
+            <FilmButton film={f} className="relative">
               <Poster film={f} sizes="(min-width: 1024px) 12vw, 23vw" preload={preload} />
               {shared.has(filmKey(f)) && (
                 <span className="absolute top-1.5 left-1.5 bg-cobalt px-1.5 py-1 font-mono text-[9px] leading-none tracking-[0.06em] text-white uppercase sm:top-2 sm:left-2 sm:px-2 sm:text-[11px]">
                   {t.card.sharedTag}
                 </span>
               )}
-            </div>
+            </FilmButton>
             <p lang={captionLang(f)} className="mono mt-2 line-clamp-2 text-[9.5px] tracking-[0.03em] sm:text-[11.5px]" title={`${f.title} (${f.year})`}>
               {filmCaption(f)}
             </p>
@@ -144,7 +145,9 @@ export function AuteursCell({ profile, compat, className }: { profile: Profile; 
       <ul className="grid grid-cols-3 gap-2.5 sm:gap-3">
         {names.map((name) => (
           <li key={name} className="min-w-0">
-            <DirectorTile name={name} shared={shared.has(name)} />
+            <AuteurButton name={name}>
+              <DirectorTile name={name} shared={shared.has(name)} />
+            </AuteurButton>
           </li>
         ))}
       </ul>
@@ -179,7 +182,7 @@ export function DoubleFeatureCell({ profile, className }: { profile: Profile; cl
   const note = lt(pick.note, locale);
   return (
     <Cell label={t.discover.doubleFeatureInvite} className={className}>
-      <div className="flex gap-4">
+      <FilmButton film={pick.film} className="flex gap-4">
         <Poster film={pick.film} className="w-20 sm:w-24" sizes="96px" />
         <div className="min-w-0">
           <p className="display text-[1.9rem] text-paper">
@@ -187,7 +190,7 @@ export function DoubleFeatureCell({ profile, className }: { profile: Profile; cl
           </p>
           {note && <p className="mt-2 text-[15px] leading-snug text-paper/85">“{note}”</p>}
         </div>
-      </div>
+      </FilmButton>
     </Cell>
   );
 }

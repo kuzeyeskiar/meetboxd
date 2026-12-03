@@ -6,8 +6,8 @@ Live checklist for `OVERNIGHT_MASTER_SPEC.md`. Each phase ends with `npm run typ
 | ----- | ----- | ------ |
 | 1 | Expanded catalog (160 films), 96 auteurs, 24 bilingual profiles, Turkish casing | ✅ Done |
 | 2 | Letterboxd `.zip` / `.csv` importer + onboarding/profile panel + demo export | ✅ Done |
-| 3 | `/archive` Screening Room, Film Dossier, Auteur Dossier, 4-tab nav | ⏳ Next |
-| 4 | Watchlist overlap, city filter, undo, keyboard HUD | ☐ |
+| 3 | `/archive` Screening Room, Film Dossier, Auteur Dossier, 4-tab nav | ✅ Done |
+| 4 | Watchlist overlap, city filter, undo, keyboard HUD | ⏳ Next |
 | 5 | Screening invites (`.ics`), icebreakers, unmatch, match search/sort | ☐ |
 | 6 | In-place profile editor, JSON backup, `/u/[username]`, 4:5 dossier PNG | ☐ |
 | 7 | Supabase completeness, `/auth`, OG image, manifest, `DEPLOYMENT.md` | ☐ |
@@ -38,3 +38,15 @@ Live checklist for `OVERNIGHT_MASTER_SPEC.md`. Each phase ends with `npm run typ
 - UI: `[ IMPORT LETTERBOXD .ZIP / .CSV ]` + `[ USE A SAMPLE PROFILE ]` architectural bar on Onboarding, an import row on `/profile`; drag-and-drop zone, `[ LOAD DEMO LETTERBOXD EXPORT ]`, monospace step readout (`PARSED 312 DIARY ENTRIES · 116 RATINGS · 10 WATCHLIST`), result preview, apply. Profile import keeps matches/chats.
 - Onboarding now carries `topFive`, `watchlist`, `eras`, `vibes` through edits instead of dropping them.
 - 20 new tests (`tests/letterboxd.test.ts`). Browser check: demo import end to end, 0 console errors.
+
+## Phase 3 — Archive, Film Dossiers & Auteur pages
+
+- **Nav:** `[ DISCOVER · N ] · [ ARCHIVE ] · [ MATCHES · N ] · [ PROFILE ]` on desktop; a 4-cell bar on mobile (label over count, so `EŞLEŞMELER` never truncates).
+- **`/archive` — The Screening Room** (`components/archive/ArchiveView.tsx`): `[ FILMS ]` / `[ AUTEURS ]` tabs, search across titles, original titles, directors, years and countries; Genre / Era / Country (incl. `★ Turkish cinema`) / Auteur filters as 1px select cells; sort by Most loved, Newest, Oldest, IMDb rating, A–Z. A 1px-ruled contact-sheet grid where every poster carries `04 CINEPHILES` (how many seeds love or watchlist it). 2+ characters also query IMDb live and show `LIVE · BEYOND THE ARCHIVE` results.
+- **Universal dossier sheet** (`lib/dossier.tsx` + `components/dossier/*`): any poster anywhere (Landing, Discover, full dossier, Archive, Chat film cards, Match screen) opens the **Film Dossier**; any director opens the **Auteur Dossier**; any person row opens their full dossier. Entries stack with `[ ← BACK ]` and a breadcrumb.
+  - Film Dossier: 16:9 still, 2:3 poster, title + original title, year · runtime · country, IMDb rating block, genres, `IN YOUR FOUR`; actions `[ + WATCHLIST ]`, `[ ★ SET AS DOUBLE FEATURE ]`, `[ SEND TO MATCH → ]` (pick a match, the film card is sent and the chat opens); Directed by → auteur; **WHO LOVES THIS FILM** (headshot, relation tags Four Favorites / Top five / Double Feature / Just watched / Watchlist, match %); more from the director; IMDb link.
+  - Auteur Dossier: portrait (name slate when IMDb has none), known-for, films in the archive, cinephiles who follow them (named in their three, or a film in their Four).
+- `lib/archive.ts` (pure): `whoLoves`, `relationsTo`, `loveCounts`, `followersOf`, `filmsBy` (co-directed credits too), `filterArchive`, `catalogCountries`; 9 tests.
+- Store: `toggleWatchlist`, `setDoubleFeature`.
+- Sheets now stack correctly: only the top sheet answers `Esc`. Discover ignores a click that ends a drag (a swipe that starts on a poster never opens the dossier) and pauses its shortcuts while a dossier is open.
+- Turkish casing reached the new surfaces: breadcrumbs, known-for lists and relation tags carry their own `lang`.

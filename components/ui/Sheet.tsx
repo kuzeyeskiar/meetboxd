@@ -9,6 +9,10 @@ import { cn } from "@/lib/utils";
 
 const DRAWER = [0.32, 0.72, 0, 1] as const; // iOS sheet curve
 
+/** Open sheets, innermost last: only the top one answers Escape. */
+const openSheets: number[] = [];
+let sheetSeq = 0;
+
 /**
  * Flat panel: bottom sheet on mobile (grab the bar to drag; dismisses on
  * distance or a flick, backdrop tracks it), side panel on desktop. Square
@@ -25,6 +29,7 @@ export function Sheet({
   side = "right",
   wide = false,
   bleed = false,
+  bar,
 }: {
   open: boolean;
   onClose: () => void;
@@ -38,6 +43,8 @@ export function Sheet({
   wide?: boolean;
   /** Content runs edge to edge (it brings its own padding). */
   bleed?: boolean;
+  /** A compact 1px-ruled toolbar (left side) instead of a display title; the close cell sits on its right. */
+  bar?: ReactNode;
 }) {
   const desktop = useMediaQuery("(min-width: 768px)");
   const { t } = useI18n();
@@ -51,8 +58,10 @@ export function Sheet({
 
   useEffect(() => {
     if (!open) return;
+    const id = ++sheetSeq;
+    openSheets.push(id);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && openSheets[openSheets.length - 1] === id) {
         e.stopPropagation();
         onClose();
       }
@@ -63,6 +72,7 @@ export function Sheet({
     return () => {
       window.removeEventListener("keydown", onKey, true);
       document.body.style.overflow = prev;
+      openSheets.splice(openSheets.indexOf(id), 1);
     };
   }, [open, onClose]);
 
@@ -126,7 +136,20 @@ export function Sheet({
                 <CloseButton onClose={onClose} label={t.common.close} />
               </div>
             )}
-            {!title && !subtitle && (
+            {bar && !title && (
+              <div className="relative z-10 flex h-14 shrink-0 touch-none items-stretch border-b border-line bg-ink md:touch-auto" onPointerDown={startDrag}>
+                <div className="flex min-w-0 flex-1 items-stretch">{bar}</div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label={t.common.close}
+                  className="cell-btn flex items-center border-l border-line px-4 font-mono text-[11px] tracking-[0.08em] text-paper uppercase hover:bg-card"
+                >
+                  <span>[ ESC ]</span>
+                </button>
+              </div>
+            )}
+            {!title && !subtitle && !bar && (
               <div className="absolute top-3 right-3 z-20">
                 <CloseButton onClose={onClose} label={t.common.close} solid />
               </div>

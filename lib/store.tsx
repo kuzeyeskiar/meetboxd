@@ -6,7 +6,7 @@ import { openerFor, simulateReply, typingDelay } from "./conversation";
 import { useI18n } from "./i18n";
 import { createRepository, type MeetboxdRepository } from "./services";
 import { DEFAULT_FILTERS, type Film, type Filters, type Match, type Message, type Profile, type Snapshot, type SwipeAction } from "./types";
-import { hash, newId } from "./utils";
+import { filmKey, hash, newId } from "./utils";
 
 interface StoreValue extends Snapshot {
   ready: boolean;
@@ -19,6 +19,10 @@ interface StoreValue extends Snapshot {
   unreadFor: (matchId: string) => number;
   totalUnread: number;
   saveProfile: (p: Profile) => Promise<void>;
+  /** Add or remove a film from your watchlist (max 8, newest first). Returns true when it is now on it. */
+  toggleWatchlist: (film: Film) => Promise<boolean>;
+  /** Make a film your Double Feature pick (keeps the note when it's the same film). */
+  setDoubleFeature: (film: Film, note?: string) => Promise<void>;
   swipe: (profileId: string, action: SwipeAction) => Promise<Match | null>;
   sendText: (matchId: string, text: string) => void;
   sendFilm: (matchId: string, film: Film, note?: string) => void;
@@ -217,6 +221,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [repo],
   );
 
+  const toggleWatchlist = useCallback(
+    async (film: Film) => {
+      const me = stateRef.current.profile;
+      if (!me) return false;
+      const list = me.watchlist ?? [];
+      const on = list.some((f) => filmKey(f) === filmKey(film));
+      const watchlist = on ? list.filter((f) => filmKey(f) !== filmKey(film)) : [film, ...list].slice(0, 8);
+      await saveProfile({ ...me, watchlist });
+      return !on;
+    },
+    [saveProfile],
+  );
+
+  const setDoubleFeature = useCallback(
+    async (film: Film, note?: string) => {
+      const me = stateRef.current.profile;
+      if (!me) return;
+      const same = me.doubleFeature && filmKey(me.doubleFeature.film) === filmKey(film);
+      await saveProfile({ ...me, doubleFeature: { film, note: note ?? (same ? me.doubleFeature!.note : undefined) } });
+    },
+    [saveProfile],
+  );
+
   const setFilters = useCallback(
     (filters: Filters) => {
       setState((s) => ({ ...s, filters }));
@@ -260,6 +287,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     unreadFor,
     totalUnread,
     saveProfile,
+    toggleWatchlist,
+    setDoubleFeature,
     swipe,
     sendText,
     sendFilm,

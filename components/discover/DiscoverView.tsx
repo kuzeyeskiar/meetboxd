@@ -3,6 +3,7 @@
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue, type PanInfo } from "framer-motion";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useChrome, useDeck } from "@/lib/chrome";
+import { useDossier } from "@/lib/dossier";
 import { activeFilterCount } from "@/lib/filters";
 import { isTypingTarget } from "@/lib/hooks";
 import { useI18n } from "@/lib/i18n";
@@ -33,6 +34,7 @@ export function DiscoverView() {
   const [match, setMatch] = useState<Match | null>(null);
   const topRef = useRef<DossierHandle>(null);
   const progress = useMotionValue(0);
+  const { open: dossierOpen } = useDossier();
 
   const top = deck[0];
   const next = deck[1];
@@ -43,7 +45,7 @@ export function DiscoverView() {
   }, [top?.id, progress]);
   useEffect(() => () => setFiltersOpen(false), [setFiltersOpen]);
 
-  const overlayOpen = filtersOpen || Boolean(detailId) || Boolean(match);
+  const overlayOpen = filtersOpen || Boolean(detailId) || Boolean(match) || dossierOpen;
 
   const onDecided = useCallback(
     async (profileId: string, action: SwipeAction) => {
@@ -57,7 +59,7 @@ export function DiscoverView() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === " " && top && !match && !filtersOpen) {
+      if (e.key === " " && top && !match && !filtersOpen && !dossierOpen) {
         e.preventDefault();
         setDetailId((id) => (id ? null : top.id));
         return;
@@ -72,7 +74,7 @@ export function DiscoverView() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [top, overlayOpen, match, filtersOpen]);
+  }, [top, overlayOpen, match, filtersOpen, dossierOpen]);
 
   const detailProfile = detailId ? profileById(detailId) : undefined;
 
@@ -144,6 +146,8 @@ const SwipeDossier = forwardRef<DossierHandle, { profile: Profile; progress: Mot
   const likeOpacity = useTransform(x, [24, DISTANCE], [0, 1]);
   const passOpacity = useTransform(x, [-DISTANCE, -24], [1, 0]);
   const leaving = useRef(false);
+  // A drag that ends on a poster must not also "click" it open.
+  const dragged = useRef(false);
 
   const decide = (action: SwipeAction, velocity = 0) => {
     if (leaving.current) return;
@@ -187,6 +191,18 @@ const SwipeDossier = forwardRef<DossierHandle, { profile: Profile; progress: Mot
       dragDirectionLock
       dragMomentum={false}
       dragElastic={1}
+      onPointerDownCapture={() => {
+        dragged.current = false;
+      }}
+      onDragStart={() => {
+        dragged.current = true;
+      }}
+      onClickCapture={(e) => {
+        if (dragged.current) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      }}
       onDrag={(_, info) => progress.set(Math.min(1, Math.abs(info.offset.x) / 220))}
       onDragEnd={onDragEnd}
       aria-roledescription={t.actions.cardRole}

@@ -7,6 +7,7 @@ import { describeHighlight } from "@/lib/highlights";
 import { useI18n } from "@/lib/i18n";
 import type { Film, Profile } from "@/lib/types";
 import { cn, filmKey, lt } from "@/lib/utils";
+import { AuteurButton, FilmButton } from "../dossier/FilmButton";
 import { Portrait } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
 import { captionLang, FilmRating, filmCaption, FilmTitle, Mono, Stars, Tag } from "../ui/primitives";
@@ -75,7 +76,9 @@ export function ProfileDetail({ profile, compat }: { profile: Profile; compat: C
       <Section index={idx()} label={t.card.fourFavorites}>
         <div className="grid grid-cols-4 gap-2.5">
           {profile.favorites.map((f) => (
-            <PosterTile key={f.id} film={f} shared={shared.has(filmKey(f))} sizes="(min-width: 768px) 135px, 23vw" />
+            <FilmButton key={f.id} film={f}>
+              <PosterTile film={f} shared={shared.has(filmKey(f))} sizes="(min-width: 768px) 135px, 23vw" />
+            </FilmButton>
           ))}
         </div>
       </Section>
@@ -84,7 +87,9 @@ export function ProfileDetail({ profile, compat }: { profile: Profile; compat: C
         <ul className="grid grid-cols-3 gap-3">
           {profile.directors.map((d) => (
             <li key={d}>
-              <DirectorTile name={d} />
+              <AuteurButton name={d}>
+                <DirectorTile name={d} />
+              </AuteurButton>
             </li>
           ))}
         </ul>
@@ -103,18 +108,20 @@ export function ProfileDetail({ profile, compat }: { profile: Profile; compat: C
       <Section index={idx()} label={t.detail.topFive}>
         <ol className="flex flex-col">
           {topFive.slice(0, 5).map((f, i) => (
-            <li key={f.id} className={cn("flex items-center gap-4 py-2.5", i > 0 && "border-t border-line")}>
-              <span className="mono w-6">{pad2(i + 1)}</span>
-              <Poster film={f} className="w-10" sizes="40px" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[15px] text-paper">
-                  <FilmTitle film={f} />
+            <li key={f.id} className={cn(i > 0 && "border-t border-line")}>
+              <FilmButton film={f} className="flex items-center gap-4 py-2.5">
+                <span className="mono w-6">{pad2(i + 1)}</span>
+                <Poster film={f} className="w-10" sizes="40px" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[15px] text-paper">
+                    <FilmTitle film={f} />
+                  </div>
+                  <div lang={captionLang(f)} className="mono mt-0.5 truncate text-[11px]">
+                    {filmCaption(f)}
+                  </div>
                 </div>
-                <div lang={captionLang(f)} className="mono mt-0.5 truncate text-[11px]">
-                  {filmCaption(f)}
-                </div>
-              </div>
-              <FilmRating film={f} className="text-[11px] text-mist" />
+                <FilmRating film={f} className="text-[11px] text-mist" />
+              </FilmButton>
             </li>
           ))}
         </ol>
@@ -153,7 +160,9 @@ function Section({ index, label, children }: { index: string; label: string; chi
 function FilmLine({ film, children }: { film: Film; children?: ReactNode }) {
   return (
     <div className="flex gap-4">
-      <Poster film={film} className="w-16" sizes="64px" />
+      <FilmButton film={film} className="w-16 shrink-0">
+        <Poster film={film} className="w-16" sizes="64px" />
+      </FilmButton>
       <div className="min-w-0">
         <p className="display text-[1.8rem] text-paper">
           <FilmTitle film={film} />
