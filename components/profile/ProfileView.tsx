@@ -52,7 +52,7 @@ export function ProfileView() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="grid lg:min-h-full lg:grid-cols-[440px_1fr]">
+      <div className="grid grid-cols-1 lg:min-h-full lg:grid-cols-[440px_1fr]">
         {/* Your dossier, as others see it, and how to share it */}
         <div className="border-b border-line lg:border-r lg:border-b-0">
           <div className="lg:sticky lg:top-0">
@@ -69,7 +69,7 @@ export function ProfileView() {
         <div className="flex min-w-0 flex-col">
           <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-4 py-5 sm:px-5">
             <h1 className="display text-[3.4rem] text-paper lg:text-[4.6rem]">{t.profile.title}</h1>
-            <Link href="/onboarding" className="press mb-2 font-mono text-[11px] tracking-[0.06em] text-mist uppercase underline-offset-4 hover:text-paper hover:underline">
+            <Link href="/onboarding" className="press mb-2 inline-flex min-h-11 items-center font-mono text-[11px] tracking-[0.06em] text-mist uppercase underline-offset-4 hover:text-paper hover:underline">
               [ {t.profile.fullEditor} ]
             </Link>
           </header>

@@ -3,7 +3,7 @@
 import { useI18n } from "@/lib/i18n";
 import { buildIcs, downloadIcs, icsFilename } from "@/lib/ics";
 import { formatWhen, ticketNumber, totalRuntime } from "@/lib/invite";
-import { filmTitle, personLang } from "@/lib/locale-text";
+import { filmTitle, personLang, textLang } from "@/lib/locale-text";
 import type { Message, Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { FilmButton } from "../dossier/FilmButton";
@@ -94,7 +94,11 @@ export function ScreeningTicket({ message, me, them, onToggleAccept }: { message
           <dd className="mt-1 tracking-[0.04em] text-paper tabular-nums">{t.common.minutes(totalRuntime(invite.films))}</dd>
         </div>
       </dl>
-      {place && <p className="border-b border-line px-3 py-2 font-mono text-[11px] tracking-[0.04em] text-paper uppercase">{place}</p>}
+      {place && (
+        <p lang={invite.venue ? textLang(invite.venue) : undefined} className="border-b border-line px-3 py-2 font-mono text-[11px] tracking-[0.04em] text-paper uppercase">
+          {place}
+        </p>
+      )}
       {invite.note && <p className="border-b border-line px-3 py-2.5 text-[14px] leading-snug text-paper">“{invite.note}”</p>}
 
       {/* Status + actions */}

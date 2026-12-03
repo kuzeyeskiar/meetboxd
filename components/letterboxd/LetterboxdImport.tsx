@@ -14,6 +14,7 @@ import {
   type InputFile,
   type LetterboxdImport,
 } from "@/lib/letterboxd/importer";
+import { upper } from "@/lib/locale-text";
 import { searchFilms } from "@/lib/tmdb";
 import type { Film } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -45,7 +46,8 @@ export function LetterboxdImportPanel({ onApply, applyLabel }: { onApply: (resul
       setPhase({ kind: "working", lines: [...lines] });
     };
     try {
-      push(L.step.reading(label));
+      // File names are English-cased up front, so the Turkish UI can't dot their i's.
+      push(L.step.reading(upper(label, "en")));
       const data = await readLetterboxdFiles(files);
       const draft = extractTaste(data);
       push(L.step.parsed(draft.stats.diary, draft.stats.ratings, draft.stats.watchlist));
@@ -101,7 +103,9 @@ export function LetterboxdImportPanel({ onApply, applyLabel }: { onApply: (resul
               >
                 [ {L.choose} ]
               </button>
-              <span className="mono text-[11px]">.zip · profile.csv · ratings.csv · diary.csv · watchlist.csv · likes/films.csv</span>
+              <span lang="en" className="mono text-[11px]">
+                .zip · profile.csv · ratings.csv · diary.csv · watchlist.csv · likes/films.csv
+              </span>
             </div>
             <input ref={input} type="file" accept=".zip,.csv,application/zip,text/csv" multiple className="hidden" onChange={(e) => void onFiles(e.target.files)} />
           </div>

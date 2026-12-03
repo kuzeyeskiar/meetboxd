@@ -238,11 +238,11 @@ export function Dossier({ profile, compat, stamps, preload = false }: { profile:
       {/* Taste */}
       <div className="border-t border-line lg:grid lg:min-h-0 lg:grid-rows-[auto_1fr_1fr] lg:overflow-y-auto lg:border-t-0">
         <FavoritesCell profile={profile} compat={compat} className="border-b border-line lg:pb-5" preload={preload} />
-        <div className="grid border-b border-line md:grid-cols-2">
+        <div className="grid grid-cols-1 border-b border-line md:grid-cols-2">
           <HotTakeCell profile={profile} className="border-b border-line md:border-r md:border-b-0" />
           {compat ? <OverlapCell compat={compat} /> : <AuteursCell profile={profile} compat={compat} />}
         </div>
-        <div className="grid md:grid-cols-2">
+        <div className="grid grid-cols-1 md:grid-cols-2">
           {compat ? <AuteursCell profile={profile} compat={compat} className="border-b border-line md:border-r md:border-b-0" /> : <div className="hidden md:block md:border-r md:border-line" />}
           <DoubleFeatureCell profile={profile} />
         </div>

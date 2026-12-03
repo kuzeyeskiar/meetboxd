@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { posterLoader } from "@/lib/images";
+import { useI18n } from "@/lib/i18n";
+import { filmTitle, filmTitleLang } from "@/lib/locale-text";
 import { cachedPoster, resolvePoster } from "@/lib/tmdb";
 import type { Film } from "@/lib/types";
 import { cn, filmKey } from "@/lib/utils";
@@ -61,10 +63,11 @@ export function Poster({
 
 /** Title slate for a film without art. */
 function PosterSlate({ film }: { film: Film }) {
+  const { locale } = useI18n();
   return (
     <div className="absolute inset-0 flex flex-col justify-end border border-line bg-card p-[9%] [container-type:inline-size]" role="img" aria-label={`${film.title} (${film.year})`}>
-      <span className="display text-paper/90" style={{ fontSize: "clamp(10px, 17cqw, 40px)" }}>
-        {film.title}
+      <span lang={filmTitleLang(film, locale)} className="display text-paper/90" style={{ fontSize: "clamp(10px, 17cqw, 40px)" }}>
+        {filmTitle(film, locale)}
       </span>
       <span className="mt-[6%] font-mono text-mist tabular-nums" style={{ fontSize: "clamp(7px, 7cqw, 12px)" }}>
         {film.year || ""}

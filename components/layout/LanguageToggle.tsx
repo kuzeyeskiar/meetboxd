@@ -20,7 +20,7 @@ export function LanguageToggle({ className }: { className?: string }) {
             type="button"
             onClick={() => setLocale(l)}
             aria-pressed={locale === l}
-            className={cn("press grid h-10 min-w-9 place-items-center px-1.5 uppercase transition-colors duration-150", locale === l ? "text-paper" : "text-mist hover:text-paper")}
+            className={cn("press grid h-10 min-w-9 place-items-center px-1.5 uppercase pointer-coarse:h-11 pointer-coarse:min-w-11 transition-colors duration-150", locale === l ? "text-paper" : "text-mist hover:text-paper")}
           >
             {l}
           </button>

@@ -118,6 +118,11 @@ export function personLang(name: string): Locale {
   return TURKISH_GIVEN.has(first) ? "tr" : "en";
 }
 
+/** Free text (venues, places): Turkish when it carries Turkish letters, unless it's a foreign institute's name. */
+export function textLang(text: string): Locale {
+  return TURKISH_LETTERS.test(text) && !/\b(Institut|Goethe|Instituto|Istituto)\b/.test(text) ? "tr" : "en";
+}
+
 // ---------------------------------------------------------------------------
 // Films
 

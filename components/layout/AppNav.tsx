@@ -49,7 +49,7 @@ export function TopNav() {
 
   return (
     <header className="relative z-30 flex h-14 shrink-0 items-stretch border-b border-line bg-ink lg:grid lg:h-[72px] lg:grid-cols-[1fr_auto_1fr]">
-      <Link href="/" className="press flex items-center px-4 lg:px-5" aria-label="Meetboxd">
+      <Link href="/" className="press flex min-w-0 items-center px-3 sm:px-4 lg:px-5" aria-label="Meetboxd">
         <Logo className="text-[1.7rem] lg:text-[2.15rem]" />
       </Link>
 
@@ -82,7 +82,7 @@ export function TopNav() {
             type="button"
             onClick={() => setFiltersOpen(true)}
             className={cn(
-              "cell-btn flex items-center border-l border-line px-3 font-mono text-[11.5px] tracking-[0.04em] whitespace-nowrap uppercase sm:px-4 sm:text-[12px] lg:px-5 lg:text-[13px] lg:tracking-[0.06em]",
+              "cell-btn flex items-center border-l border-line px-2 font-mono text-[11px] tracking-[0.02em] whitespace-nowrap uppercase sm:px-4 sm:text-[12px] sm:tracking-[0.04em] lg:px-5 lg:text-[13px] lg:tracking-[0.06em]",
               summary.active ? "text-paper" : "text-mist hover:text-paper",
               "hover:bg-card",
             )}
@@ -96,7 +96,7 @@ export function TopNav() {
             </span>
           </button>
         )}
-        <div className="flex items-center border-l border-line px-2.5 lg:px-4">
+        <div className="flex items-center border-l border-line px-1 sm:px-2.5 lg:px-4">
           <LanguageToggle />
         </div>
       </div>

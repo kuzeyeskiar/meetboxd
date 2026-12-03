@@ -47,17 +47,17 @@ export function PublicDossier({ handle }: { handle: string }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="grid h-16 grid-cols-[auto_1fr_auto] items-center border-b border-line px-4 sm:h-[72px] sm:px-5">
-        <Link href="/" className="press" aria-label="Meetboxd">
-          <Logo className="text-[1.9rem] sm:text-[2.3rem]" />
+      <header className="grid h-16 grid-cols-[auto_1fr_auto] items-center border-b border-line px-2.5 min-[360px]:px-4 sm:h-[72px] sm:px-5">
+        <Link href="/" className="press hit" aria-label="Meetboxd">
+          <Logo className="text-[1.6rem] min-[360px]:text-[1.9rem] sm:text-[2.3rem]" />
         </Link>
         <p className="mono hidden justify-self-center truncate px-4 text-[12px] md:block">
           {t.publicDossier.eyebrow}
           {person && ` · @${person.username}`}
         </p>
-        <div className="col-start-3 flex items-center gap-3 sm:gap-5">
+        <div className="col-start-3 flex items-center gap-1.5 min-[360px]:gap-3 sm:gap-5">
           <LanguageToggle />
-          <Link href={me ? "/discover" : "/onboarding"} className="press display grid h-11 place-items-center bg-paper px-5 text-[1.35rem] text-ink hover:bg-white">
+          <Link href={me ? "/discover" : "/onboarding"} className="press display grid h-11 place-items-center bg-paper px-2.5 text-[1.2rem] whitespace-nowrap min-[360px]:px-3 text-ink hover:bg-white sm:px-5 sm:text-[1.35rem]">
             {me ? t.landing.continue : t.landing.enter}
           </Link>
         </div>
@@ -74,7 +74,7 @@ export function PublicDossier({ handle }: { handle: string }) {
         </div>
       ) : (
         <>
-          <div className="grid flex-1 border-b border-line lg:grid-cols-2">
+          <div className="grid grid-cols-1 flex-1 border-b border-line lg:grid-cols-2">
             {/* Person */}
             <div className="flex flex-col lg:border-r lg:border-line">
               <div className="relative aspect-[4/5] sm:aspect-[16/11] lg:aspect-auto lg:min-h-[560px] lg:flex-1">
@@ -87,11 +87,11 @@ export function PublicDossier({ handle }: { handle: string }) {
             {/* Taste */}
             <div className="border-t border-line lg:border-t-0">
               <FavoritesCell profile={person} compat={compat} className="border-b border-line" preload />
-              <div className="grid border-b border-line md:grid-cols-2">
+              <div className="grid grid-cols-1 border-b border-line md:grid-cols-2">
                 <HotTakeCell profile={person} className="border-b border-line md:border-r md:border-b-0" />
                 {compat ? <OverlapCell compat={compat} /> : <AuteursCell profile={person} compat={null} />}
               </div>
-              <div className="grid border-b border-line md:grid-cols-2">
+              <div className="grid grid-cols-1 border-b border-line md:grid-cols-2">
                 {compat ? <AuteursCell profile={person} compat={compat} className="border-b border-line md:border-r md:border-b-0" /> : <LastWatchedCell person={person} className="border-b border-line md:border-r md:border-b-0" />}
                 <DoubleFeatureCell profile={person} />
               </div>
@@ -103,7 +103,7 @@ export function PublicDossier({ handle }: { handle: string }) {
           </div>
 
           {/* Call to action: two cells */}
-          <div className="grid border-b border-line sm:grid-cols-[1fr_auto]">
+          <div className="grid grid-cols-1 border-b border-line sm:grid-cols-[1fr_auto]">
             {person.letterboxd ? (
               <a
                 href={`https://letterboxd.com/${encodeURIComponent(person.letterboxd)}/`}

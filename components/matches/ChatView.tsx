@@ -22,7 +22,7 @@ import { IconArrowLeft, IconSend } from "../ui/Icons";
 import { Headshot } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
 import { Sheet } from "../ui/Sheet";
-import { Button, buttonClass, FilmRating, filmCaption, MatchBlock, Mono } from "../ui/primitives";
+import { Button, buttonClass, FilmCaption, FilmRating, FilmTitle, MatchBlock, Mono } from "../ui/primitives";
 import { InviteSheet } from "./InviteSheet";
 import { ScreeningTicket } from "./ScreeningTicket";
 
@@ -355,8 +355,10 @@ function FilmCard({ film, note, mine }: { film: Film; note?: string; mine: boole
       <FilmButton film={film} className="flex gap-3.5 p-3 hover:bg-card-2">
         <Poster film={film} className="w-[76px]" sizes="76px" />
         <div className="min-w-0 pt-0.5">
-          <p className="display text-[1.65rem] text-paper">{film.title}</p>
-          <p className="mono mt-1.5 text-[11px]">{filmCaption(film)}</p>
+          <p className="display text-[1.65rem] text-paper">
+            <FilmTitle film={film} />
+          </p>
+          <p className="mono mt-1.5 text-[11px]"><FilmCaption film={film} /></p>
           {film.runtime ? <p className="mono mt-0.5 text-[11px]">{t.common.minutes(film.runtime)}</p> : null}
         </div>
       </FilmButton>
@@ -399,8 +401,10 @@ function FilmSendSheet({ open, onClose, suggestions, onSend }: { open: boolean; 
           <div className="flex gap-4">
             <Poster film={film} className="w-24" sizes="96px" />
             <div className="min-w-0">
-              <p className="display text-[2.2rem] text-paper">{film.title}</p>
-              <p className="mono mt-1.5">{filmCaption(film)}</p>
+              <p className="display text-[2.2rem] text-paper">
+                <FilmTitle film={film} />
+              </p>
+              <p className="mono mt-1.5"><FilmCaption film={film} /></p>
               <FilmRating film={film} className="mt-1 text-[12px] text-paper" />
               <button type="button" onClick={() => setFilm(null)} className="press mt-3 block font-mono text-[12px] tracking-[0.06em] text-paper uppercase underline-offset-4 hover:underline">
                 [ {t.onboarding.fields.change} ]

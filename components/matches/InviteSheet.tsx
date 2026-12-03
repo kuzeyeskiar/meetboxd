@@ -2,13 +2,14 @@
 
 import { useState, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
+import { textLang } from "@/lib/locale-text";
 import { draftInvite, FORMATS, inviteSuggestions, parseLocalIso, toLocalIso, totalRuntime, venuesFor } from "@/lib/invite";
 import type { Film, Profile, ScreeningInvite } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { FilmPicker } from "../onboarding/FilmPicker";
 import { Poster } from "../ui/Poster";
 import { Sheet } from "../ui/Sheet";
-import { captionLang, filmCaption, FilmTitle, Mono } from "../ui/primitives";
+import { captionLang, FilmCaption, FilmTitle, Mono } from "../ui/primitives";
 
 /** Compose a Screening Invite: the double bill, the format, where and when, a note. */
 export function InviteSheet({ open, onClose, me, them, onSend }: { open: boolean; onClose: () => void; me: Profile; them: Profile; onSend: (invite: ScreeningInvite) => void }) {
@@ -65,7 +66,7 @@ function InviteForm({ me, them, onSend }: { me: Profile; them: Profile; onSend: 
                       <FilmTitle film={f} />
                     </p>
                     <p lang={captionLang(f)} className="mono mt-0.5 truncate text-[10.5px]">
-                      {filmCaption(f)}
+                      <FilmCaption film={f} />
                     </p>
                     {slot === 1 && (
                       <button type="button" onClick={() => set("films", invite.films.slice(0, 1))} className="press mt-2 font-mono text-[11px] tracking-[0.06em] text-mist uppercase hover:text-paper">
@@ -113,6 +114,7 @@ function InviteForm({ me, them, onSend }: { me: Profile; them: Profile; onSend: 
               <button
                 key={v}
                 type="button"
+                lang={textLang(v)}
                 aria-pressed={invite.venue === v}
                 onClick={() => set("venue", v)}
                 className={cn("press inline-flex h-10 items-center border px-3 font-mono text-[11px] tracking-[0.04em] uppercase", invite.venue === v ? "border-cobalt bg-cobalt text-white" : "border-line text-mist hover:border-line-strong hover:text-paper")}

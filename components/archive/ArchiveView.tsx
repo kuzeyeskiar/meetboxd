@@ -146,7 +146,7 @@ function Select({ label, value, onChange, children }: { label: string; value: st
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
-        className="max-w-[11rem] cursor-pointer appearance-none truncate bg-transparent font-mono text-[12px] tracking-[0.04em] text-paper uppercase outline-none"
+        className="h-12 max-w-[11rem] cursor-pointer appearance-none truncate bg-transparent font-mono text-[12px] tracking-[0.04em] text-paper uppercase outline-none"
       >
         {children}
       </select>

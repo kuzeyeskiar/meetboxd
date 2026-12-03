@@ -25,7 +25,7 @@ export function AuthView() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="grid h-16 grid-cols-[auto_1fr_auto] items-center border-b border-line px-4 sm:h-[72px] sm:px-5">
-        <Link href="/" className="press">
+        <Link href="/" className="press hit">
           <Logo className="text-[1.9rem] sm:text-[2.3rem]" />
         </Link>
         <p className="mono justify-self-center">{t.auth.eyebrow}</p>
@@ -45,7 +45,7 @@ function LocalMode() {
   const { t } = useI18n();
   const { profile } = useStore();
   return (
-    <div className="grid lg:grid-cols-2">
+    <div className="grid grid-cols-1 lg:grid-cols-2">
       <Panel index="02" title={t.auth.localTitle} className="lg:border-r lg:border-line">
         <p className="max-w-xl text-[15px] leading-relaxed text-paper/90">{t.auth.localBody}</p>
         <div className="mt-5 flex flex-wrap gap-3">
@@ -152,7 +152,7 @@ function SupabaseAuth() {
         </p>
       )}
 
-      <div className="grid lg:grid-cols-2">
+      <div className="grid grid-cols-1 lg:grid-cols-2">
         {account?.kind !== "email" && (
           <Panel index="03" title={account?.kind === "guest" ? t.auth.linkTitle : t.auth.emailTitle} className="lg:border-r lg:border-line">
             <p className="max-w-xl text-[14px] leading-relaxed text-mist">{account?.kind === "guest" ? t.auth.linkBody : t.auth.emailBody}</p>

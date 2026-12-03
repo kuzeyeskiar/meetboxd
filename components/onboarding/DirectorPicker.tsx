@@ -7,6 +7,7 @@ import { useDebounced } from "@/lib/hooks";
 import { useI18n } from "@/lib/i18n";
 import { portraitLoader } from "@/lib/images";
 import { searchCatalogDirectors, searchDirectors, type DirectorResult } from "@/lib/tmdb";
+import { personLang } from "@/lib/locale-text";
 import { cn, normalize, uniqueBy } from "@/lib/utils";
 
 
@@ -65,7 +66,9 @@ export function DirectorPicker({ value, onChange, hints = [], max = 3 }: { value
           <li key={d} className="inline-flex h-12 items-center gap-2.5 border border-cobalt bg-cobalt pr-1 pl-1 text-white">
             <DirectorFace name={d} size={40} />
             <span className="font-mono text-[11px] tabular-nums opacity-80">{String(i + 1).padStart(2, "0")}</span>
-            <span className="font-mono text-[12px] tracking-[0.04em] uppercase">{d}</span>
+            <span lang={personLang(d)} className="font-mono text-[12px] tracking-[0.04em] uppercase">
+              {d}
+            </span>
             <button
               type="button"
               aria-label={`${t.onboarding.remove} ${d}`}
@@ -111,7 +114,9 @@ export function DirectorPicker({ value, onChange, hints = [], max = 3 }: { value
                   <button type="button" onClick={() => add(d.name)} className="cell-btn flex w-full items-center gap-3.5 px-3 py-2.5 text-left hover:bg-card">
                     <DirectorFace name={d.name} photo={d.photo} size={44} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-mono text-[13px] tracking-[0.04em] text-paper uppercase">{d.name}</span>
+                      <span lang={personLang(d.name)} className="block truncate font-mono text-[13px] tracking-[0.04em] text-paper uppercase">
+                        {d.name}
+                      </span>
                       <span className="block truncate text-[13px] text-mist">{[d.role, d.knownFor.slice(0, 2).join(", ")].filter(Boolean).join(" · ")}</span>
                     </span>
                     <span className="shrink-0 font-mono text-[18px] font-extralight text-mist">+</span>
@@ -132,6 +137,7 @@ export function DirectorPicker({ value, onChange, hints = [], max = 3 }: { value
                 <button
                   key={d}
                   type="button"
+                  lang={personLang(d)}
                   onClick={() => add(d)}
                   className="press inline-flex h-10 items-center gap-2 border border-line pr-3 pl-0 font-mono text-[11px] tracking-[0.04em] text-mist uppercase hover:border-line-strong hover:text-paper"
                 >

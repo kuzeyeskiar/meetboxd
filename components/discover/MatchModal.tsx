@@ -17,7 +17,7 @@ import { FitText } from "../ui/FitText";
 import { FilmButton } from "../dossier/FilmButton";
 import { Portrait } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
-import { FilmRating, filmCaption, Logo, Mono } from "../ui/primitives";
+import { FilmCaption, FilmRating, FilmTitle, Logo, Mono } from "../ui/primitives";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 
@@ -136,7 +136,7 @@ function MatchScreen({ match, me, them, onClose }: { match: Match; me: Profile; 
 
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.18, duration: 0.25 }}>
         {/* Both Four Favorites */}
-        <section className="grid border-b border-line md:grid-cols-2">
+        <section className="grid grid-cols-1 border-b border-line md:grid-cols-2">
           {[me, them].map((p, i) => (
             <div key={p.id} className={cn("px-4 py-4 sm:px-5", i === 0 && "border-b border-line md:border-r md:border-b-0")}>
               <Mono as="h3">
@@ -156,16 +156,18 @@ function MatchScreen({ match, me, them, onClose }: { match: Match; me: Profile; 
         </section>
 
         {/* The plan */}
-        <section className="grid border-b border-line md:grid-cols-2">
+        <section className="grid grid-cols-1 border-b border-line md:grid-cols-2">
           {dateFilm && (
             <div className="border-b border-line px-4 py-4 sm:px-5 md:border-r md:border-b-0">
               <Mono as="h3">{t.match.firstDate}</Mono>
               <div className="mt-3 flex gap-4">
                 <Poster film={dateFilm.film} className="w-24 sm:w-28" sizes="112px" />
                 <div className="min-w-0">
-                  <p className="display text-[2.1rem] text-paper">{dateFilm.film.title}</p>
+                  <p className="display text-[2.1rem] text-paper">
+                    <FilmTitle film={dateFilm.film} />
+                  </p>
                   <p className="mono mt-1.5">
-                    {filmCaption(dateFilm.film)}
+                    <FilmCaption film={dateFilm.film} />
                     {dateFilm.film.runtime ? ` · ${t.common.minutes(dateFilm.film.runtime)}` : ""}
                   </p>
                   <FilmRating film={dateFilm.film} className="mt-1 text-[12px] text-paper" />

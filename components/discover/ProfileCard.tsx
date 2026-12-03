@@ -6,7 +6,7 @@ import type { Film, Profile } from "@/lib/types";
 import { cn, filmKey, lt } from "@/lib/utils";
 import { Portrait } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
-import { filmCaption, Mono } from "../ui/primitives";
+import { FilmCaption, Mono } from "../ui/primitives";
 import { NameBlock } from "./Dossier";
 
 /**
@@ -91,7 +91,7 @@ export function PosterTile({
           <span className="absolute top-1 left-1 bg-cobalt px-1.5 py-0.5 font-mono text-[9px] leading-none tracking-[0.06em] text-white uppercase">{t.card.sharedTag}</span>
         )}
       </div>
-      {!compact && <figcaption className="mono mt-2 truncate text-[10.5px]">{filmCaption(film)}</figcaption>}
+      {!compact && <figcaption className="mono mt-2 truncate text-[10.5px]"><FilmCaption film={film} /></figcaption>}
     </figure>
   );
 }

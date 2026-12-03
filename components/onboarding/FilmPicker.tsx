@@ -8,7 +8,7 @@ import type { Film } from "@/lib/types";
 import { cn, filmKey } from "@/lib/utils";
 import { IconSearch } from "../ui/Icons";
 import { Poster } from "../ui/Poster";
-import { FilmRating, filmCaption, Mono } from "../ui/primitives";
+import { FilmCaption, FilmRating, FilmTitle, Mono } from "../ui/primitives";
 
 /**
  * Searchable poster grid. Any film on IMDb (or TMDB, when the server has a
@@ -112,9 +112,11 @@ function Grid({ films, selectedKeys, onChoose }: { films: Film[]; selectedKeys: 
                 <Poster film={f} sizes="(min-width: 640px) 120px, 30vw" />
                 {isSelected && <span className="absolute top-1 left-1 bg-cobalt px-1.5 py-1 font-mono text-[9px] leading-none tracking-[0.06em] text-white uppercase">✓</span>}
               </div>
-              <div className="mt-2 line-clamp-2 text-[13px] leading-tight text-paper">{f.title}</div>
+              <div className="mt-2 line-clamp-2 text-[13px] leading-tight text-paper">
+                <FilmTitle film={f} />
+              </div>
               <div className="mono mt-1 flex items-baseline gap-1.5 text-[10.5px]">
-                <span className="truncate">{filmCaption(f)}</span>
+                <span className="truncate"><FilmCaption film={f} /></span>
                 <FilmRating film={f} className="shrink-0" />
               </div>
             </button>

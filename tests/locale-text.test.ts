@@ -65,3 +65,12 @@ describe("film titles", () => {
     expect(normalize("Andrzej Żuławski")).toBe("andrzej zulawski");
   });
 });
+
+describe("free text", () => {
+  it("cases Turkish venue names as Turkish, foreign institutes as they are", async () => {
+    const { textLang } = await import("@/lib/locale-text");
+    expect(textLang("Kadıköy Sineması")).toBe("tr");
+    expect(textLang("Institut français İzmir")).toBe("en");
+    expect(textLang("Anthology Film Archives")).toBe("en");
+  });
+});

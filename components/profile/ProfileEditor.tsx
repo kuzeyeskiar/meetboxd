@@ -85,7 +85,7 @@ function Row({ index, label, summary, open, saved, onToggle, children }: { index
           type="button"
           onClick={onToggle}
           aria-expanded={open}
-          className={cn("press h-9 shrink-0 border px-3 font-mono text-[11px] tracking-[0.06em] uppercase", open ? "border-line text-mist hover:text-paper" : "border-line-strong text-paper hover:bg-card")}
+          className={cn("press h-9 shrink-0 border px-3 font-mono text-[11px] tracking-[0.06em] uppercase pointer-coarse:h-11", open ? "border-line text-mist hover:text-paper" : "border-line-strong text-paper hover:bg-card")}
         >
           [ {open ? t.common.cancel : t.common.edit} ]
         </button>
@@ -292,17 +292,17 @@ function IdentityEditor({ profile, onSave, onCancel }: { profile: Profile; onSav
 
   return (
     <div>
-      <div className={cn(pad, "grid gap-4 sm:grid-cols-2")}>
+      <div className={cn(pad, "grid grid-cols-1 gap-4 sm:grid-cols-2")}>
         <div className="flex items-end gap-4 sm:col-span-2">
           <button type="button" onClick={() => file.current?.click()} className="press relative block aspect-[4/5] w-24 shrink-0 overflow-hidden border border-line bg-card-2" aria-label={d.photo ? F.photoChange : F.photoAdd}>
             {d.photo ? <Portrait person={{ displayName: d.displayName, photo: d.photo, favorites: profile.favorites }} sizes="96px" /> : <span className="grid h-full place-items-center font-mono text-[22px] text-mist">+</span>}
           </button>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={() => file.current?.click()} className="press h-9 border border-line-strong px-3 font-mono text-[11px] tracking-[0.06em] text-paper uppercase hover:bg-card">
+            <button type="button" disabled={busy} onClick={() => file.current?.click()} className="press h-9 border border-line-strong px-3 font-mono text-[11px] tracking-[0.06em] text-paper uppercase hover:bg-card pointer-coarse:h-11">
               {busy ? "…" : d.photo ? F.photoChange : F.photoAdd}
             </button>
             {d.photo && (
-              <button type="button" onClick={() => set("photo", "")} className="press h-9 border border-line px-3 font-mono text-[11px] tracking-[0.06em] text-mist uppercase hover:text-paper">
+              <button type="button" onClick={() => set("photo", "")} className="press h-9 border border-line px-3 font-mono text-[11px] tracking-[0.06em] text-mist uppercase hover:text-paper pointer-coarse:h-11">
                 {t.onboarding.remove}
               </button>
             )}
@@ -376,7 +376,7 @@ function ModeEditor({ value, onSave, onCancel }: { value: Mode; onSave: (m: Mode
   return (
     <div>
       <div className={pad}>
-        <div role="radiogroup" className="grid border border-line sm:grid-cols-3">
+        <div role="radiogroup" className="grid grid-cols-1 border border-line sm:grid-cols-3">
           {(["date", "buddy", "both"] as Mode[]).map((m, i) => (
             <button
               key={m}

@@ -16,7 +16,7 @@ Everything on screen is real: IMDb poster art, IMDb ids and ratings, director po
 npm install && npm run dev
 ```
 
-Open <http://localhost:3000>. No keys, no database: the app runs in demo mode with live IMDb search, a curated catalog of 86 films, 14 seed cinephiles, localStorage persistence and simulated chat replies.
+Open <http://localhost:3000>. No keys, no database: the app runs in demo mode with live IMDb search, a curated archive of 160 films (23 Turkish), 96 auteurs, 24 seed cinephiles across Istanbul, Ankara and Izmir, localStorage persistence and simulated chat replies. Deploying with Supabase takes three minutes: see [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 | Script                  | What it does                                                                        |
 | ----------------------- | ----------------------------------------------------------------------------------- |
@@ -26,11 +26,33 @@ Open <http://localhost:3000>. No keys, no database: the app runs in demo mode wi
 | `npm run typecheck`     | `tsc --noEmit`                                                                      |
 | `npm run lint`          | ESLint (Next.js core-web-vitals + TS)                                               |
 | `npm test`              | Vitest unit tests                                                                   |
-| `npm run verify:images` | Live check: every poster, director portrait and profile portrait answers 200 image/* |
+| `npm run verify:images` | Live check: every poster, still, director portrait and profile portrait answers 200 image/* (684 URLs) |
+
+## Routes
+
+| Route | What it is |
+| ----- | ---------- |
+| `/` | Landing: masthead, monumental headline, portrait + Four showcase, `NOW SCREENING` strip |
+| `/onboarding` | Five reels, or `[ IMPORT LETTERBOXD .ZIP / .CSV ]` / `[ USE A SAMPLE PROFILE ]` |
+| `/discover` | Full-viewport dossier deck, undo, `[ ? KEYS ]` |
+| `/archive` | The Screening Room: films + auteurs, filters, sorts, live IMDb beyond the archive |
+| `/matches`, `/matches/[id]` | Match list (search, All / Unread / Double Feature ★) and chat with screening tickets |
+| `/profile` | Edit in place, Letterboxd import, 4:5 dossier PNG, JSON backup |
+| `/u/[username]` | Public, read-only taste dossier (`/u/defne`) |
+| `/auth` | Local-mode explainer, or Supabase magic link / code / guest |
+
+## v1.0 highlights
+
+- **Letterboxd importer** (`lib/letterboxd/`): the official export `.zip` (read client-side with a zero-dependency ZIP reader on `DecompressionStream`) or loose CSVs → Four Favorites, Top Five, Last Watched (exact half-star), Watchlist, auteurs, genres, eras; catalog-first matching, live IMDb posters for the rest; a deterministic 312-entry demo export.
+- **Archive & dossiers**: every poster opens a Film Dossier (still, credits, *who loves this film*, watchlist / Double Feature / send-to-match), every director an Auteur Dossier, every person their full dossier, stacked in one sheet.
+- **Discovery**: watchlist overlap (`BOTH WANT TO SEE`), city filter, undo (`Z`), keyboard HUD.
+- **Screening invites**: a double bill as a brutalist ticket in chat, accept toggle, RFC 5545 `.ics` export, in-character demo replies; contextual icebreakers; unmatch.
+- **Profile**: edit any section in place, JSON backup/restore, public dossier, 1080×1350 dossier and match PNG cards.
+- **Turkish casing**: `İSTANBUL` in Turkish, `ISTANBUL` in English, Turkish names keep `İ` everywhere, English titles never get one (`lib/locale-text.ts`).
 
 ## Features
 
-- **Real cinema data.** 86 catalog films carry their IMDb id, IMDb poster art, runtime, country and IMDb rating; 36 of them also carry a hand-picked 16:9 frame from their official trailer; 58 directors carry their IMDb portrait and signature films; the 14 seed cinephiles have editorial portraits. `npm run verify:images` checks all 390 image URLs (original + the CDN-sized variant the UI requests).
+- **Real cinema data.** 160 catalog films carry their IMDb id, IMDb poster art, runtime, country and IMDb rating (Turkish films also their original title); 62 of them also carry a hand-picked 16:9 frame from their official trailer; 96 directors carry their IMDb id, portrait and signature films; the 24 seed cinephiles have editorial portraits. `npm run verify:images` checks all 684 image URLs (original + the CDN-sized variant the UI requests).
 - **Live search for any film or director**: `GET /api/cinema/search?q=…&type=movie|director` (see below). Pick a film that isn't in the catalog and it arrives with its real poster.
 - **30-second onboarding**: portrait upload (cropped to 4:5, downscaled, EXIF stripped), name, `@username`, age, city, Letterboxd link, bio; mode (**Date**, **Film Buddy**, **Both**); Four Favorites from live search; up to three directors with portraits; genres; hot take; last watched with half-star rating; Double Feature pick. Live card preview while you type, plus *Use a sample profile*.
 - **Discover dossier**: the dossier tracks the pointer 1:1 horizontally, releases into a velocity-seeded spring, and snaps home fast if you don't commit; the next dossier is already decoded underneath. Action cells and keys:
@@ -68,12 +90,18 @@ IMDb ratings in the catalog are a snapshot (they drift by ±0.1). *This product 
 app/
   layout.tsx              Root layout: always renders {children} (see "Rendering")
   page.tsx                Landing           onboarding/   Onboarding
-  (app)/                  Discover, Matches, Profile share the app frame (rail + tab bar)
+  (app)/                  Discover, Archive, Matches, Profile share the app frame (top bar + tab bar)
+  u/[username]/           Public taste dossier       auth/   Account (local explainer / Supabase auth)
+  opengraph-image.tsx     1200×630 OG card (next/og)  manifest.ts, apple-icon.tsx  PWA
   api/cinema/search/      Live film & director search
 components/
   discover/               DiscoverView (swipe + action bar), Dossier, ProfileCard, ProfileDetail, FilterSheet, MatchModal
   onboarding/             OnboardingFlow, FilmPicker, DirectorPicker
-  matches/                MatchList, ChatView
+  matches/                MatchList, ChatView, ScreeningTicket, InviteSheet
+  archive/                ArchiveView (films + auteurs)
+  dossier/                DossierHost (stacking sheet), FilmDossier, AuteurDossier, FilmButton, DirectorFace
+  letterboxd/             LetterboxdImportPanel     profile/  ProfileView, ProfileEditor
+  public/                 PublicDossier             auth/     AuthView
   layout/                 Screen, BrowserOnly, AppFrame, AppNav (top bar + tab bar), Splash, Footer, LanguageToggle
   ui/                     Poster + Still, Portrait, Sheet, FitText, StarInput, Icons, primitives
 lib/
@@ -82,7 +110,12 @@ lib/
   tmdb.ts                 Browser adapter for /api/cinema/search + poster resolution
   compatibility.ts        Cinema Compatibility Engine (pure, locale-agnostic)
   conversation.ts         Icebreakers + demo reply simulator
-  share-card.ts           Canvas renderer for the match card (real images, CORS-safe)
+  share-card.ts           Canvas renderer for the match card and the 4:5 dossier card (real images, CORS-safe)
+  letterboxd/             csv.ts (RFC 4180), zip.ts (reader/writer), importer.ts, demo.ts, apply.ts
+  archive.ts              Who loves a film, auteur followers, archive filters/sorts
+  invite.ts, ics.ts       Screening invites and RFC 5545 export
+  locale-text.ts          Turkish/English casing, cities, original titles
+  backup.ts               JSON backup/restore     dossier.tsx  dossier stack context
   photo.ts                Portrait upload: crop, downscale, strip EXIF
   services/               Repository interface, LocalRepository, SupabaseRepository, demo like-back engine
   store.tsx, i18n/        React state + persistence, EN/TR dictionaries
@@ -107,6 +140,8 @@ Five weighted dimensions, each scored 0–1:
 | Eras       |    12% | Cosine similarity of decade distributions (favorites + declared eras)                                         |
 | Atmosphere |    10% | Overlap of vibes (declared or inferred from genres)                                                           |
 
+A small capped bonus rewards films on **both watchlists** (+0.015 each, up to three); they are returned as `shared.watchlist` and shown as *BOTH WANT TO SEE*.
+
 Diminishing returns keep one shared favorite meaningful without four being "4× better". The raw value is calibrated to a 1–99% score. The engine also returns structured highlights that the UI renders in either language, and `suggestFirstDateFilm()` picks a film neither of you has in your Four.
 
 ## Design system
@@ -123,8 +158,10 @@ MUBI × Swiss International Brutalist cinema. The approved plates live in [`docs
 
 ## Supabase
 
-1. Create a project and run [`supabase/schema.sql`](supabase/schema.sql) (tables `profiles`, `swipes`, `matches`, `messages`; RLS; realtime on messages). Upgrading from the first schema? The file adds `profiles.photo_url` idempotently.
-2. Enable **Auth → Providers → Anonymous sign-ins** (or wire in your own auth in `SupabaseRepository.ensureUser`).
+Full guide: [`DEPLOYMENT.md`](DEPLOYMENT.md).
+
+1. Create a project and run [`supabase/schema.sql`](supabase/schema.sql) (tables `profiles`, `swipes`, `matches`, `messages`; RLS; realtime; `portraits` storage bucket). It is idempotent and upgrades older schemas in place (watchlists, screening invites).
+2. Enable **Auth → Providers → Anonymous sign-ins** (guests) and **Email** (magic link / code, used by `/auth`).
 3. Copy `.env.example` to `.env.local` and set:
 
 ```bash
@@ -133,10 +170,10 @@ NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=…
 ```
 
-Demo uploads are stored as data URLs; in production, put portraits in Supabase Storage and save the public URL in `photo_url`.
+Portraits are uploaded to the `portraits` bucket (data-URL fallback if it doesn't exist yet).
 
 ## Türkçe özet
 
-Meetboxd; sinefillerin portre, Dört Favori, favori yönetmenler, tartışmalı film fikirleri ve "Birlikte İzleyelim" seçimleri üzerinden birbirini keşfedip eşleştiği bir sosyal tanışma uygulamasıdır. Tüm afişler, IMDb kimlikleri, puanlar ve yönetmen portreleri gerçektir. `/api/cinema/search` üzerinden IMDb'deki (ya da `TMDB_API_KEY` tanımlıysa TMDB'deki) herhangi bir film veya yönetmen canlı aranabilir. `npm install && npm run dev` ile anahtar gerekmeden çalışır; `npm run verify:images` tüm görsel adreslerini canlı olarak doğrular. Arayüzde tek tıkla Türkçeye geçebilirsiniz.
+Meetboxd; sinefillerin portre, Dört Favori, favori yönetmenler, tartışmalı film fikirleri ve "Birlikte İzleyelim" seçimleri üzerinden birbirini keşfedip eşleştiği bir sosyal tanışma uygulamasıdır. Tüm afişler, IMDb kimlikleri, puanlar ve yönetmen portreleri gerçektir. `/api/cinema/search` üzerinden IMDb'deki (ya da `TMDB_API_KEY` tanımlıysa TMDB'deki) herhangi bir film veya yönetmen canlı aranabilir. `npm install && npm run dev` ile anahtar gerekmeden çalışır; `npm run verify:images` tüm görsel adreslerini canlı olarak doğrular. Arayüzde tek tıkla Türkçeye geçebilirsiniz. v1.0 ile gelenler: 160 filmlik arşiv (23 Türk filmi, özgün adlarıyla), Letterboxd `.zip`/`.csv` içe aktarma, Film ve Auteur dosyaları, şehir filtresi, geri alma, `.ics` takvim dosyalı gösterim davetleri, yerinde profil düzenleme, `/u/[kullanıcı]` herkese açık dosya ve 4:5 paylaşım kartı. Ayrıntılar için `OVERNIGHT_REPORT.md`.
 
 *Meetboxd bağımsız bir topluluk projesidir; Letterboxd ile resmi bir bağlantısı yoktur.*

@@ -42,12 +42,12 @@ export function Landing() {
   return (
     <div className="relative flex min-h-dvh flex-col">
       {/* Masthead */}
-      <header className="grid h-16 grid-cols-[auto_1fr_auto] items-center border-b border-line px-4 sm:h-[72px] sm:px-5">
-        <Logo className="text-[1.9rem] sm:text-[2.4rem]" />
+      <header className="grid h-16 grid-cols-[auto_1fr_auto] items-center border-b border-line px-2.5 min-[360px]:px-4 sm:h-[72px] sm:px-5">
+        <Logo className="text-[1.6rem] min-[360px]:text-[1.9rem] sm:text-[2.4rem]" />
         <p className="mono hidden justify-self-center text-[13px] md:block">{t.landing.stats(city, FILMS.length, DIRECTORS.length)}</p>
-        <div className="col-start-3 flex items-center gap-3 sm:gap-5">
+        <div className="col-start-3 flex items-center gap-1.5 min-[360px]:gap-3 sm:gap-5">
           <LanguageToggle />
-          <Link href={href} className="press display grid h-11 place-items-center bg-paper px-5 text-[1.35rem] text-ink hover:bg-white">
+          <Link href={href} className="press display grid h-11 place-items-center bg-paper px-2.5 text-[1.2rem] whitespace-nowrap min-[360px]:px-3 text-ink hover:bg-white sm:px-5 sm:text-[1.35rem]">
             {profile ? t.landing.continue : t.landing.enter}
           </Link>
         </div>
@@ -59,7 +59,7 @@ export function Landing() {
       </section>
 
       {/* Showcase: the person | their Four */}
-      <section className="grid border-b border-line lg:grid-cols-[minmax(0,41.5fr)_minmax(0,58.5fr)]">
+      <section className="grid grid-cols-1 border-b border-line lg:grid-cols-[minmax(0,41.5fr)_minmax(0,58.5fr)]">
         <motion.div
           className="flex flex-col p-4 sm:p-5 lg:border-r lg:border-line"
           initial={{ opacity: 0 }}
@@ -71,8 +71,10 @@ export function Landing() {
             <span className="pointer-events-none absolute inset-0 media-edge" aria-hidden />
           </div>
           <div className="mt-4 flex h-11 items-stretch border border-line">
-            <p className="flex min-w-0 flex-1 items-center truncate px-3 font-mono text-[12px] tracking-[0.06em] text-paper uppercase sm:text-[13px]">
-              01 / <PersonName name={FEATURED.displayName} />, {FEATURED.age} · {city}
+            <p className="flex min-w-0 flex-1 items-center px-3 font-mono text-[12px] tracking-[0.06em] text-paper uppercase sm:text-[13px]">
+              <span className="truncate">
+                01 / <PersonName name={FEATURED.displayName} />, {FEATURED.age} · {city}
+              </span>
             </p>
             <MatchBlock score={score} className="h-auto" />
           </div>
@@ -124,7 +126,7 @@ export function Landing() {
       </section>
 
       {/* How it works */}
-      <section className="grid md:grid-cols-3">
+      <section className="grid grid-cols-1 md:grid-cols-3">
         {t.landing.features.map((f, i) => (
           <div key={f.title} className="border-b border-line p-5 md:border-r md:last:border-r-0 lg:p-8">
             <p className="mono">{String(i + 1).padStart(2, "0")} /</p>

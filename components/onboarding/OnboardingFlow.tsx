@@ -20,7 +20,7 @@ import { Portrait } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
 import { Sheet } from "../ui/Sheet";
 import { StarInput } from "../ui/StarInput";
-import { Button, Chip, FilmRating, filmCaption, Logo, Mono } from "../ui/primitives";
+import { Button, Chip, FilmCaption, FilmRating, FilmTitle, Logo, Mono } from "../ui/primitives";
 import { DirectorPicker } from "./DirectorPicker";
 import { FilmPicker } from "./FilmPicker";
 
@@ -269,10 +269,10 @@ export function OnboardingFlow() {
     <div className="relative min-h-dvh">
       {/* Masthead */}
       <header className="grid h-16 grid-cols-[auto_1fr_auto] items-center border-b border-line px-4 sm:h-[72px] sm:px-5">
-        <Link href="/" className="press">
+        <Link href="/" className="press hit">
           <Logo className="text-[1.9rem] sm:text-[2.3rem]" />
         </Link>
-        <p className="mono justify-self-center">{editing ? t.onboarding.editTitle : t.onboarding.stepOf(stepIndex + 1, STEPS.length)}</p>
+        <p className="mono w-full min-w-0 truncate px-3 text-center">{editing ? t.onboarding.editTitle : t.onboarding.stepOf(stepIndex + 1, STEPS.length)}</p>
         <LanguageToggle />
       </header>
 
@@ -298,7 +298,7 @@ export function OnboardingFlow() {
         ))}
       </nav>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_440px]">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_440px]">
         <div className="min-w-0 lg:border-r lg:border-line">
           <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-5">
             <Mono>
@@ -320,7 +320,7 @@ export function OnboardingFlow() {
               <p className="mt-3 max-w-lg text-[15.5px] leading-relaxed text-mist">{titles.subtitle}</p>
 
               {step === "identity" && (
-                <div className={cn("mt-7 grid border border-line", !editing && "sm:grid-cols-2")}>
+                <div className={cn("mt-7 grid grid-cols-1 border border-line", !editing && "sm:grid-cols-2")}>
                   <button
                     type="button"
                     onClick={() => setImportOpen(true)}
@@ -570,7 +570,7 @@ function PhotoField({ draft, set }: { draft: Draft; set: <K extends keyof Draft>
           {t.onboarding.fields.photo} <span className="text-mist">{"// "}{t.common.optional}</span>
         </p>
         <p className="mt-1.5 max-w-xs text-[13.5px] leading-relaxed text-mist">{t.onboarding.fields.photoHint}</p>
-        <div className="mt-auto flex gap-2 pt-3">
+        <div className="mt-auto flex flex-wrap gap-2 pt-3">
           <Button size="sm" variant="ghost" onClick={() => input.current?.click()} disabled={busy}>
             {draft.photo ? t.onboarding.fields.photoChange : t.onboarding.fields.photoAdd}
           </Button>
@@ -595,7 +595,7 @@ function IdentityStep({ draft, set, errors }: { draft: Draft; set: <K extends ke
   const { t } = useI18n();
   const F = t.onboarding.fields;
   return (
-    <div className="grid gap-7 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 [&>*]:min-w-0">
       <div className="sm:col-span-2">
         <PhotoField draft={draft} set={set} />
       </div>
@@ -656,7 +656,7 @@ function ModeStep({ value, onChange }: { value: Mode; onChange: (m: Mode) => voi
   const { t } = useI18n();
   const options: Mode[] = ["date", "buddy", "both"];
   return (
-    <div role="radiogroup" className="grid border border-line sm:grid-cols-3">
+    <div role="radiogroup" className="grid grid-cols-1 border border-line sm:grid-cols-3">
       {options.map((id, i) => {
         const active = value === id;
         return (
@@ -719,7 +719,7 @@ function FavoritesStep({ favorites, onOpen, onRemove, error }: { favorites: (Fil
                 </span>
               </button>
             )}
-            <span className="mono line-clamp-1 text-[10.5px]">{f ? filmCaption(f) : " "}</span>
+            <span className="mono line-clamp-1 text-[10.5px]">{f ? <FilmCaption film={f} /> : " "}</span>
           </div>
         ))}
       </div>
@@ -747,7 +747,7 @@ function TakesStep({ draft, set, openPicker }: { draft: Draft; set: <K extends k
         />
       </Field>
 
-      <div className="grid gap-8 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
         <Field label={F.lastWatched} hint={F.lastWatchedHint} optional>
           <FilmSlot film={draft.lastWatched} onOpen={() => openPicker({ kind: "lastWatched" })} onClear={() => set("lastWatched", null)}>
             {draft.lastWatched && (
@@ -796,9 +796,11 @@ function FilmSlot({ film, onOpen, onClear, children }: { film: Film | null; onOp
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="display truncate text-[1.6rem] text-paper">{film.title}</div>
+            <div className="display truncate text-[1.6rem] text-paper">
+              <FilmTitle film={film} />
+            </div>
             <div className="mono mt-1 flex items-baseline gap-2 truncate text-[11px]">
-              <span className="truncate">{filmCaption(film)}</span>
+              <span className="truncate"><FilmCaption film={film} /></span>
               <FilmRating film={film} />
             </div>
           </div>

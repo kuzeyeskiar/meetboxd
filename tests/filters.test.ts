@@ -30,6 +30,14 @@ describe("filters", () => {
   });
 });
 
+describe("vibe filter", () => {
+  it("keeps profiles whose atmosphere matches", () => {
+    expect(matchesFilters(byId("lena"), null, { ...DEFAULT_FILTERS, vibes: ["unsettling"] })).toBe(true);
+    expect(matchesFilters(byId("nil"), null, { ...DEFAULT_FILTERS, vibes: ["unsettling"] })).toBe(false);
+    expect(activeFilterCount({ ...DEFAULT_FILTERS, vibes: ["cozy"], eras: ["classic"] })).toBe(1);
+  });
+});
+
 describe("city filter", () => {
   it("keeps only people in the chosen city, whatever the spelling", () => {
     const f = { ...DEFAULT_FILTERS, city: "İstanbul" };

@@ -23,7 +23,7 @@ const VARIANTS: Record<Variant, string> = {
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
   return cn(
     "press inline-flex items-center justify-center gap-2.5 font-mono font-medium uppercase tracking-[0.08em] whitespace-nowrap disabled:pointer-events-none disabled:opacity-40",
-    size === "sm" && "h-9 px-3.5 text-[11px]",
+    size === "sm" && "h-9 px-3.5 text-[11px] pointer-coarse:h-11",
     size === "md" && "h-11 px-5 text-[12px]",
     size === "lg" && "h-12 px-6 text-[13px]",
     VARIANTS[variant],
@@ -146,6 +146,15 @@ export function filmCaption(f: { director?: string; year: number }) {
 /** `lang` for a caption led by the director's name (Turkish directors keep their İ). */
 export function captionLang(f: { director?: string }) {
   return personLang(f.director ?? "");
+}
+
+/** `DIRECTOR · YEAR`, cased by the director's language (a Turkish name keeps its İ, `KAR-WAI` never becomes `KAR-WAİ`). */
+export function FilmCaption({ film, className }: { film: { director?: string; year: number }; className?: string }) {
+  return (
+    <span lang={captionLang(film)} className={className}>
+      {filmCaption(film)}
+    </span>
+  );
 }
 
 /** A film's title in the UI language (Turkish films by their original title in TR), cased by its own language. */

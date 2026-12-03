@@ -11,11 +11,11 @@ Live checklist for `OVERNIGHT_MASTER_SPEC.md`. Each phase ends with `npm run typ
 | 5 | Screening invites (`.ics`), icebreakers, unmatch, match search/sort | ✅ Done |
 | 6 | In-place profile editor, JSON backup, `/u/[username]`, 4:5 dossier PNG | ✅ Done |
 | 7 | Supabase completeness, `/auth`, OG image, manifest, `DEPLOYMENT.md` | ✅ Done |
-| 8 | 90+ tests, image audit, lint/build, visual QA, `OVERNIGHT_REPORT.md` | ⏳ Next |
+| 8 | 90+ tests, image audit, lint/build, visual QA, `OVERNIGHT_REPORT.md` | ✅ Done |
 
 ## Phase 1 — Expanded world & Turkish cinema catalog
 
-- `data/films.ts`: **86 → 160 films.** 74 additions (24 Turkish, 50 world arthouse/cult), each resolved against IMDb's public suggestion index: real `tt…` id, IMDb display title, year, Amazon-CDN poster (all `200 OK`). 26 new hand-checked 16:9 trailer stills (contact sheet reviewed: no title cards, burned-in subtitles or promo art).
+- `data/films.ts`: **86 → 160 films.** 74 additions (24 Turkish, 50 world arthouse/cult), each resolved against IMDb's public suggestion index: real `tt…` id, IMDb display title, year, Amazon-CDN poster (all `200 OK`). 26 new hand-checked 16:9 trailer stills (62 in total) (contact sheet reviewed: no title cards, burned-in subtitles or promo art).
 - New `Film.originalTitle` (e.g. `Kış Uykusu`, `Ahlat Ağacı`, `Duvara Karşı`), searchable; Turkish films show their original title in the TR interface.
 - `data/taxonomy.ts`: **58 → 96 auteurs** with IMDb `nm…` ids and portraits (Derviş Zaim has no IMDb portrait → graceful name-only tile; the verifier skips it).
 - `data/profiles.ts`: **14 → 24 profiles**. 10 new bilingual cinephiles across Istanbul (5), Ankara (2) and Izmir (3), including an expat (Linh, Hanoi → Boğaziçi) and a visiting festival programmer (Marcus, Rotterdam). Every profile now has a 3–5 film `watchlist`.
@@ -92,3 +92,12 @@ Live checklist for `OVERNIGHT_MASTER_SPEC.md`. Each phase ends with `npm run typ
 - **OpenGraph** (`app/opengraph-image.tsx`, 1200×630, Barlow Condensed via `next/og`, prerendered), **apple-icon** (180×180), **`app/manifest.ts`** (standalone, `#090909`), `metadataBase` + Twitter card metadata.
 - **`DEPLOYMENT.md`**: 3-minute Vercel + Supabase (+ optional `TMDB_API_KEY`) guide.
 - `next build`: clean; `/opengraph-image` and `/apple-icon` static. Tests: 117 passing.
+
+## Phase 8 — Gates, QA & report
+
+- **Tests:** 119 passing + the live image test = 120 in 13 files (catalog & auteurs, Turkish casing, Letterboxd CSV/ZIP/extraction/resolution, archive graph, compatibility v2 incl. watchlist, filters v2 incl. city/vibes/undo, invites/ICS/simulator/icebreakers, backup, Supabase mappers, EN↔TR key + arity parity).
+- **`npm run verify:images`:** 684 URLs (posters, stills, director and profile portraits, original + CDN-sized), **0 failures**.
+- **`npm run lint`** 0 errors / 0 warnings · **`npm run typecheck`** 0 errors · **`npm run build`** clean (`/opengraph-image`, `/apple-icon` static; `/matches/[id]`, `/u/[username]` partial prerender) · production smoke test: 0 console errors.
+- **Banned tokens** (`font-serif`, `Instrument`, `amber`, `backdrop-blur`, `rounded-full`, `rounded-3xl`, `shadow-`) in `app/` + `components/`: **0**.
+- **Playwright sweep:** 9 routes × {1440×900, 390×844, 375×667} × {EN, TR} + the match screen on mobile = 58 checks: **0 console errors, 0 dev-overlay issues, 0 broken images (1,392 loaded), 0 horizontal overflow (measured against the device width), 0 touch targets under 44px**. Interactive flows re-run: Letterboxd demo import, archive → Film → Auteur dossier, drag-vs-click guard, undo + keys HUD + city filter, screening invite + acceptance, profile edit + 4:5 PNG export, public dossier as visitor.
+- Fixes from QA: responsive grids without a base track grew to their widest child on phones (now `grid-cols-1`), mobile masthead/nav fit down to 320px, 44px touch targets on coarse pointers, file extensions and venue names cased correctly in Turkish, flex-collapsed spaces in the landing caption, onboarding header and photo-button wrapping.
