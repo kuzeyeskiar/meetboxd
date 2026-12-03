@@ -77,6 +77,25 @@ export function sameCity(a: string, b: string): boolean {
 
 export { cityKey };
 
+/**
+ * Pick the city out of a free-form location (`Kadıköy, İstanbul, Türkiye` →
+ * `Istanbul`): the first part we know as a city, in its English spelling,
+ * else the first part as written.
+ */
+export function canonicalCity(location: string): string {
+  const parts = location
+    .split(/[,/|·]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const part of parts) {
+    const k = cityKey(part);
+    if (k in CITY_TR) return CITY_EN[k] ?? titleCase(k);
+  }
+  return parts[0] ?? "";
+}
+
+const titleCase = (s: string) => s.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+
 // ---------------------------------------------------------------------------
 // People
 
@@ -84,7 +103,7 @@ const TURKISH_LETTERS = /[ğĞıİşŞçÇöÖüÜ]/;
 
 /** Common Turkish given names that carry no Turkish-only letter (they still uppercase with İ). */
 const TURKISH_GIVEN = new Set(
-  "ali arda ayla aylin bahar baran berk berna bilge burak can cem cemre defne deniz derin dila ece ekin elif emin emir emre eren erkin esra fatih feride filiz haluk hande hazal irem kaan kemal kerem levent mehmet melis mert metin murat nazli nehir nil nilay nuri onur ozan reha selim selin semih serra sinan tolga tuba umut yavuz yasemin yesim zehra zeki zeynep"
+  "ali arda ayla aylin bahar baran berk berna bilge burak can cem cemre defne deniz derin dila ece ekin elif emin emir emre eren erkin esra fatih feride filiz haluk hande hazal irem kaan kemal kerem levent mehmet melis mert metin murat nazli nehir nil nilay nuri onur ozan reha selim selin semih serra sinan tolga toprak tuba umut yavuz yasemin yesim zehra zeki zeynep"
     .split(" "),
 );
 

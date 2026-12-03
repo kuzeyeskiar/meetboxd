@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
+import { applyImportToProfile } from "@/lib/letterboxd/apply";
 import { fetchProvider, knownProvider } from "@/lib/tmdb";
 import { ProfileCard } from "../discover/ProfileCard";
 import { ProfileDetail } from "../discover/ProfileDetail";
+import { LetterboxdImportPanel } from "../letterboxd/LetterboxdImport";
 import { Disclaimer } from "../layout/Footer";
 import { LanguageToggle } from "../layout/LanguageToggle";
 import { Sheet } from "../ui/Sheet";
@@ -18,7 +20,9 @@ const pad2 = (n: number) => String(n).padStart(2, "0");
 export function ProfileView() {
   const { t } = useI18n();
   const router = useRouter();
-  const { profile, swipes, matches, resetSwipes, clearAll, backend } = useStore();
+  const { profile, swipes, matches, resetSwipes, clearAll, backend, saveProfile } = useStore();
+  const [importOpen, setImportOpen] = useState(false);
+  const [importNote, setImportNote] = useState(false);
   const [detail, setDetail] = useState(false);
   const [confirm, setConfirm] = useState<"reset" | "delete" | null>(null);
   const [resetDone, setResetDone] = useState(false);
@@ -78,6 +82,11 @@ export function ProfileView() {
           </div>
 
           <section className="flex flex-col">
+            <Row index="02" title={t.letterboxd.title} body={importNote ? t.letterboxd.appliedProfile : t.letterboxd.subtitle}>
+              <Button size="sm" variant="accent" onClick={() => setImportOpen(true)}>
+                {t.letterboxd.cta}
+              </Button>
+            </Row>
             <Row index="02" title={t.nav.language}>
               <LanguageToggle />
             </Row>
@@ -116,6 +125,17 @@ export function ProfileView() {
         </div>
       </div>
 
+      <Sheet open={importOpen} onClose={() => setImportOpen(false)} wide title={t.letterboxd.title} subtitle={t.letterboxd.subtitle}>
+        {importOpen && (
+          <LetterboxdImportPanel
+            onApply={async (imp) => {
+              await saveProfile(applyImportToProfile(profile, imp));
+              setImportOpen(false);
+              setImportNote(true);
+            }}
+          />
+        )}
+      </Sheet>
       <Sheet open={detail} onClose={() => setDetail(false)} wide bleed label={profile.displayName}>
         <ProfileDetail profile={profile} compat={null} />
       </Sheet>

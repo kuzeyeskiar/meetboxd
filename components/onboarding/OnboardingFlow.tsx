@@ -9,9 +9,11 @@ import { GENRES } from "@/data/taxonomy";
 import { useI18n } from "@/lib/i18n";
 import { preparePortrait } from "@/lib/photo";
 import { useStore } from "@/lib/store";
-import type { Film, GenreId, Mode, Profile } from "@/lib/types";
+import type { LetterboxdImport } from "@/lib/letterboxd/importer";
+import type { EraId, Film, GenreId, Mode, Profile, VibeId } from "@/lib/types";
 import { cn, filmKey, lt, newId, uniqueBy } from "@/lib/utils";
 import { ProfileCard } from "../discover/ProfileCard";
+import { LetterboxdImportPanel } from "../letterboxd/LetterboxdImport";
 import { Disclaimer } from "../layout/Footer";
 import { LanguageToggle } from "../layout/LanguageToggle";
 import { Portrait } from "../ui/Portrait";
@@ -43,6 +45,11 @@ interface Draft {
   rating: number;
   doubleFeature: Film | null;
   doubleFeatureNote: string;
+  /** Carried through untouched by the steps (filled by a Letterboxd import or an earlier save). */
+  topFive: Film[];
+  watchlist: Film[];
+  eras: EraId[];
+  vibes: VibeId[];
 }
 
 const USERNAME = /^[a-z0-9._]{3,20}$/;
@@ -65,6 +72,31 @@ function fromProfile(p: Profile | null, locale: "en" | "tr"): Draft {
     rating: p?.lastWatched?.rating ?? 4,
     doubleFeature: p?.doubleFeature?.film ?? null,
     doubleFeatureNote: lt(p?.doubleFeature?.note, locale),
+    topFive: p?.topFive ?? [],
+    watchlist: p?.watchlist ?? [],
+    eras: p?.eras ?? [],
+    vibes: p?.vibes ?? [],
+  };
+}
+
+/** Fill the draft from a Letterboxd import: taste from the export, identity only where the draft is still empty. */
+function applyImportToDraft(d: Draft, imp: LetterboxdImport): Draft {
+  const favs = uniqueBy([...imp.favorites, ...d.favorites.filter((f): f is Film => Boolean(f))], filmKey).slice(0, 4);
+  return {
+    ...d,
+    displayName: d.displayName || imp.identity.displayName || "",
+    username: d.username || imp.identity.username || "",
+    city: d.city || imp.identity.city || "",
+    letterboxd: imp.identity.letterboxd ?? d.letterboxd,
+    bio: d.bio || imp.identity.bio || "",
+    favorites: [0, 1, 2, 3].map((i) => favs[i] ?? null),
+    directors: imp.directors.length ? imp.directors : d.directors,
+    genres: imp.genres.length ? imp.genres : d.genres,
+    lastWatched: imp.lastWatched?.film ?? d.lastWatched,
+    rating: imp.lastWatched?.rating ?? d.rating,
+    topFive: imp.topFive.length ? imp.topFive : d.topFive,
+    watchlist: imp.watchlist.length ? imp.watchlist : d.watchlist,
+    eras: imp.eras.length ? imp.eras : d.eras,
   };
 }
 
@@ -105,6 +137,10 @@ function toProfile(d: Draft, existing: Profile | null): Profile {
     hotTake: d.hotTake.trim() || undefined,
     lastWatched: d.lastWatched ? { film: d.lastWatched, rating: d.rating } : undefined,
     doubleFeature: d.doubleFeature ? { film: d.doubleFeature, note: d.doubleFeatureNote.trim() || undefined } : undefined,
+    topFive: d.topFive.length ? d.topFive : undefined,
+    watchlist: d.watchlist.length ? d.watchlist : undefined,
+    eras: d.eras.length ? d.eras : undefined,
+    vibes: d.vibes.length ? d.vibes : undefined,
     createdAt: existing?.createdAt ?? new Date().toISOString(),
   };
 }
@@ -122,6 +158,8 @@ export function OnboardingFlow() {
   const [showErrors, setShowErrors] = useState(false);
   const [picker, setPicker] = useState<PickerTarget>(null);
   const [saving, setSaving] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [imported, setImported] = useState(false);
 
   const step = STEPS[stepIndex]!;
   const errors = validate(step, draft, t);
@@ -172,10 +210,24 @@ export function OnboardingFlow() {
       rating: s.lastWatched.rating,
       doubleFeature: s.doubleFeature.film,
       doubleFeatureNote: s.doubleFeature.note,
+      topFive: [],
+      watchlist: [...s.watchlist],
+      eras: [],
+      vibes: [],
     });
     setShowErrors(false);
     setDirection(1);
     setStepIndex(STEPS.length - 1);
+  };
+
+  const onImport = (imp: LetterboxdImport) => {
+    setDraft((d) => applyImportToDraft(d, imp));
+    setImportOpen(false);
+    setImported(true);
+    setShowErrors(true);
+    setDirection(-1);
+    setStepIndex(0);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const onPick = (film: Film) => {
@@ -252,11 +304,6 @@ export function OnboardingFlow() {
             <Mono>
               {n} / {titles.short}
             </Mono>
-            {!editing && stepIndex === 0 && (
-              <button type="button" onClick={useSample} className="press font-mono text-[12px] tracking-[0.06em] text-paper uppercase underline-offset-4 hover:underline">
-                [ {t.onboarding.useSample} ]
-              </button>
-            )}
           </div>
 
           <AnimatePresence mode="popLayout" custom={direction} initial={false}>
@@ -271,6 +318,34 @@ export function OnboardingFlow() {
             >
               <h1 className="display text-[3.4rem] text-paper sm:text-[5rem]">{titles.title}</h1>
               <p className="mt-3 max-w-lg text-[15.5px] leading-relaxed text-mist">{titles.subtitle}</p>
+
+              {step === "identity" && (
+                <div className={cn("mt-7 grid border border-line", !editing && "sm:grid-cols-2")}>
+                  <button
+                    type="button"
+                    onClick={() => setImportOpen(true)}
+                    className="cell-btn flex min-h-16 items-center justify-between gap-3 bg-cobalt px-4 text-left text-white hover:bg-cobalt-hover"
+                  >
+                    <span className="font-mono text-[12px] tracking-[0.06em] uppercase sm:text-[13px]">[ {t.letterboxd.cta} ]</span>
+                    <span aria-hidden className="display text-[1.6rem]">→</span>
+                  </button>
+                  {!editing && (
+                    <button
+                      type="button"
+                      onClick={useSample}
+                      className="cell-btn flex min-h-16 items-center justify-between gap-3 border-t border-line px-4 text-left text-paper hover:bg-card sm:border-t-0 sm:border-l"
+                    >
+                      <span className="font-mono text-[12px] tracking-[0.06em] uppercase sm:text-[13px]">[ {t.onboarding.useSample} ]</span>
+                      <span aria-hidden className="display text-[1.6rem]">→</span>
+                    </button>
+                  )}
+                </div>
+              )}
+              {step === "identity" && imported && (
+                <p role="status" className="mt-4 border-l-2 border-cobalt pl-3 font-mono text-[12px] leading-relaxed tracking-[0.02em] text-paper">
+                  {t.letterboxd.applied}
+                </p>
+              )}
 
               <div className="mt-9">
                 {step === "identity" && <IdentityStep draft={draft} set={set} errors={showErrors ? errors : {}} />}
@@ -355,6 +430,10 @@ export function OnboardingFlow() {
       </div>
 
       <Disclaimer className="border-t border-line px-4 py-6 sm:px-5" withSources />
+
+      <Sheet open={importOpen} onClose={() => setImportOpen(false)} wide title={t.letterboxd.title} subtitle={t.letterboxd.subtitle}>
+        {importOpen && <LetterboxdImportPanel onApply={onImport} />}
+      </Sheet>
 
       <Sheet
         open={picker !== null}
