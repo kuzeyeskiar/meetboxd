@@ -5,7 +5,8 @@ import { computeCompatibility, type Compatibility } from "./compatibility";
 import { openerFor, simulateReply, typingDelay } from "./conversation";
 import { useI18n } from "./i18n";
 import { createRepository, type MeetboxdRepository } from "./services";
-import { DEFAULT_FILTERS, type Film, type Filters, type Match, type Message, type Profile, type Snapshot, type SwipeAction } from "./types";
+import { lastUndoable } from "./swipes";
+import { DEFAULT_FILTERS, type Film, type Filters, type Match, type Message, type Profile, type Snapshot, type Swipe, type SwipeAction } from "./types";
 import { filmKey, hash, newId } from "./utils";
 
 interface StoreValue extends Snapshot {
@@ -29,6 +30,10 @@ interface StoreValue extends Snapshot {
   markRead: (matchId: string) => void;
   setFilters: (f: Filters) => void;
   resetSwipes: (scope: "all" | "passes") => Promise<void>;
+  /** The swipe Undo would revert, or null when there's none (or it made a match). */
+  undoable: Swipe | null;
+  /** Revert the last swipe if it didn't make a match. Resolves to the profile id brought back. */
+  undoLastSwipe: () => Promise<string | null>;
   clearAll: () => Promise<void>;
 }
 
@@ -260,6 +265,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [repo],
   );
 
+  const undoable = useMemo(() => lastUndoable(state.swipes, state.matches), [state.swipes, state.matches]);
+
+  const undoLastSwipe = useCallback(async () => {
+    const last = lastUndoable(stateRef.current.swipes, stateRef.current.matches);
+    if (!last) return null;
+    setState((s) => ({ ...s, swipes: s.swipes.filter((x) => x.profileId !== last.profileId) }));
+    await repo?.undoSwipe(last.profileId);
+    return last.profileId;
+  }, [repo]);
+
   const clearAll = useCallback(async () => {
     timers.current.forEach(clearTimeout);
     timers.current.clear();
@@ -295,6 +310,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     markRead,
     setFilters,
     resetSwipes,
+    undoable,
+    undoLastSwipe,
     clearAll,
   };
 

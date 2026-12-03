@@ -144,6 +144,8 @@ export interface Message {
 
 export interface Filters {
   mode: "any" | Mode;
+  /** `any`, or a city in its English spelling (`Istanbul`, `Ankara`, `Izmir`, …). */
+  city: string;
   genres: GenreId[];
   minScore: number;
   eras: EraId[];
@@ -152,6 +154,7 @@ export interface Filters {
 
 export const DEFAULT_FILTERS: Filters = {
   mode: "any",
+  city: "any",
   genres: [],
   minScore: 0,
   eras: [],

@@ -242,6 +242,12 @@ export class SupabaseRepository implements MeetboxdRepository {
     await q;
   }
 
+  async undoSwipe(profileId: string): Promise<void> {
+    const me = await this.ensureUser();
+    const { error } = await this.db.from("swipes").delete().eq("swiper_id", me).eq("swipee_id", profileId);
+    if (error) throw error;
+  }
+
   async clearAll(): Promise<void> {
     const me = await this.ensureUser();
     await this.db.from("profiles").delete().eq("id", me);

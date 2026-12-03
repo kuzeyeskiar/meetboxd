@@ -102,6 +102,7 @@ export function HotTakeCell({ profile, className, clamp = "line-clamp-5" }: { pr
 
 export function OverlapCell({ compat, className }: { compat: Compatibility; className?: string }) {
   const { t, locale } = useI18n();
+  const both = compat.shared.watchlist;
   const pct = (v: number) => Math.round(v * 100);
   const eras = compat.shared.eras.slice(0, 2).map((e) => eraLabel(e, locale));
   const genres = compat.shared.genres.slice(0, 2).map((g) => genreLabel(g, locale));
@@ -130,6 +131,22 @@ export function OverlapCell({ compat, className }: { compat: Compatibility; clas
           </div>
         ))}
       </dl>
+      {both.length > 0 && (
+        <p className="mt-3.5 flex items-start gap-2 font-mono text-[11px] leading-snug tracking-[0.05em] text-paper uppercase sm:text-[12px]">
+          <span className="mt-[3px] h-2 w-2 shrink-0 bg-cobalt" aria-hidden />
+          <span className="min-w-0">
+            {t.discover.bothWant}
+            {" // "}
+            {both.slice(0, 2).map((f, i) => (
+              <span key={f.id}>
+                {i > 0 && ", "}
+                <FilmTitle film={f} />
+              </span>
+            ))}
+            {both.length > 2 && ` +${both.length - 2}`}
+          </span>
+        </p>
+      )}
     </Cell>
   );
 }

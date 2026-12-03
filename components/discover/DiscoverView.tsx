@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue, type PanInfo } from "framer-motion";
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useChrome, useDeck } from "@/lib/chrome";
 import { useDossier } from "@/lib/dossier";
 import { activeFilterCount } from "@/lib/filters";
@@ -27,9 +27,16 @@ interface DossierHandle {
 
 export function DiscoverView() {
   const store = useStore();
-  const { swipes, filters, compat, profile, setFilters, resetSwipes, profileById } = store;
+  const { swipes, filters, compat, profile, setFilters, resetSwipes, profileById, undoable, undoLastSwipe } = store;
   const { filtersOpen, setFiltersOpen } = useChrome();
-  const deck = useDeck();
+  const sorted = useDeck();
+  // A profile brought back by Undo goes straight to the top of the deck.
+  const [front, setFront] = useState<string | null>(null);
+  const deck = useMemo(() => {
+    const i = front ? sorted.findIndex((p) => p.id === front) : -1;
+    return i > 0 ? [sorted[i]!, ...sorted.slice(0, i), ...sorted.slice(i + 1)] : sorted;
+  }, [sorted, front]);
+  const [keysOpen, setKeysOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [match, setMatch] = useState<Match | null>(null);
   const topRef = useRef<DossierHandle>(null);
@@ -49,16 +56,36 @@ export function DiscoverView() {
 
   const onDecided = useCallback(
     async (profileId: string, action: SwipeAction) => {
+      setFront((f) => (f === profileId ? null : f));
       const m = await store.swipe(profileId, action);
       if (m) setMatch(m);
     },
     [store],
   );
 
-  // Keyboard: ← pass, → like, ↑ Double Feature, Space full dossier
+  const undo = useCallback(async () => {
+    const id = await undoLastSwipe();
+    if (id) setFront(id);
+  }, [undoLastSwipe]);
+
+  // Keyboard: ← pass, → like, ↑ Double Feature, Space full dossier, Z undo, ? keys
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "?" && !match && !filtersOpen && !dossierOpen && !detailId) {
+        e.preventDefault();
+        setKeysOpen((v) => !v);
+        return;
+      }
+      if (e.key === "Escape" && keysOpen) {
+        setKeysOpen(false);
+        return;
+      }
+      if ((e.key === "z" || e.key === "Z") && !overlayOpen) {
+        e.preventDefault();
+        void undo();
+        return;
+      }
       if (e.key === " " && top && !match && !filtersOpen && !dossierOpen) {
         e.preventDefault();
         setDetailId((id) => (id ? null : top.id));
@@ -74,7 +101,7 @@ export function DiscoverView() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [top, overlayOpen, match, filtersOpen, dossierOpen]);
+  }, [top, overlayOpen, match, filtersOpen, dossierOpen, detailId, keysOpen, undo]);
 
   const detailProfile = detailId ? profileById(detailId) : undefined;
 
@@ -98,7 +125,10 @@ export function DiscoverView() {
                 <UnderDossier key={p.id} profile={p} progress={progress} />
               ),
             )}
+          <DeckTools canUndo={Boolean(undoable)} onUndo={() => void undo()} keysOpen={keysOpen} onKeys={() => setKeysOpen((v) => !v)} />
           <ActionBar
+            canUndo={Boolean(undoable)}
+            onUndo={() => void undo()}
             onPass={() => topRef.current?.decide("pass")}
             onSuper={() => topRef.current?.decide("super")}
             onDossier={() => setDetailId(top.id)}
@@ -107,6 +137,8 @@ export function DiscoverView() {
         </>
       ) : (
         <EmptyDeck
+          canUndo={Boolean(undoable)}
+          onUndo={() => void undo()}
           hasFilters={activeFilterCount(filters) > 0}
           hasPasses={swipes.some((s) => s.action === "pass")}
           onResetFilters={() => setFilters(DEFAULT_FILTERS)}
@@ -214,13 +246,13 @@ const SwipeDossier = forwardRef<DossierHandle, { profile: Profile; progress: Mot
         preload
         stamps={
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-            <motion.span style={{ opacity: likeOpacity }} className="display absolute top-5 left-5 bg-cobalt px-4 py-2 text-[2.2rem] text-white">
+            <motion.span style={{ opacity: likeOpacity }} className="display absolute top-5 left-5 bg-cobalt px-4 py-2 text-[2.2rem] text-white lg:top-20">
               {t.stamps.like} →
             </motion.span>
             <motion.span style={{ opacity: passOpacity }} className="display absolute top-5 right-5 border-2 border-paper bg-ink px-4 py-2 text-[2.2rem] text-paper">
               ← {t.stamps.pass}
             </motion.span>
-            <motion.span style={{ opacity: superStamp }} className="display absolute top-5 left-5 bg-cobalt px-4 py-2 text-[2.2rem] text-white">
+            <motion.span style={{ opacity: superStamp }} className="display absolute top-5 left-5 bg-cobalt px-4 py-2 text-[2.2rem] text-white lg:top-20">
               ↑ {t.stamps.super}
             </motion.span>
           </div>
@@ -246,10 +278,34 @@ function UnderDossier({ profile, progress }: { profile: Profile; progress: Motio
 // ---------------------------------------------------------------------------
 // Action bar: four architectural cells, fixed under the person column
 
-function ActionBar({ onPass, onSuper, onDossier, onLike }: { onPass: () => void; onSuper: () => void; onDossier: () => void; onLike: () => void }) {
+function ActionBar({
+  canUndo,
+  onUndo,
+  onPass,
+  onSuper,
+  onDossier,
+  onLike,
+}: {
+  canUndo: boolean;
+  onUndo: () => void;
+  onPass: () => void;
+  onSuper: () => void;
+  onDossier: () => void;
+  onLike: () => void;
+}) {
   const { t } = useI18n();
   return (
-    <div className="absolute inset-x-0 bottom-0 z-10 grid h-16 grid-cols-4 border-t border-line bg-ink lg:right-1/2 lg:h-24 lg:border-r">
+    <div className="absolute inset-x-0 bottom-0 z-10 grid h-16 grid-cols-[3rem_repeat(4,minmax(0,1fr))] border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] lg:right-1/2 lg:h-24 lg:grid-cols-4 lg:border-r lg:pb-0">
+      <button
+        type="button"
+        onClick={onUndo}
+        disabled={!canUndo}
+        aria-label={t.shortcuts.undoLast}
+        title={`${t.shortcuts.undoLast} (Z)`}
+        className="cell-btn flex items-center justify-center font-mono text-[18px] text-paper hover:bg-card disabled:text-dim lg:hidden"
+      >
+        <span aria-hidden>↺</span>
+      </button>
       <Cell label={t.actions.pass} hint="←" onClick={onPass}>
         <span aria-hidden>←</span> {t.discover.pass}
       </Cell>
@@ -284,7 +340,7 @@ function Cell({ label, hint, onClick, children, primary = false }: { label: stri
       aria-label={label}
       title={`${label} (${hint})`}
       className={cn(
-        "cell-btn group flex items-center justify-center gap-1.5 border-l border-line first:border-l-0 lg:gap-3",
+        "cell-btn group flex items-center justify-center gap-1.5 border-l border-line lg:gap-3 lg:[&:nth-child(2)]:border-l-0",
         primary ? "border-cobalt bg-cobalt text-white hover:bg-cobalt-hover" : "text-paper hover:bg-card",
       )}
     >
@@ -314,8 +370,68 @@ function Bracket({ side, primary }: { side: "left" | "right"; primary: boolean }
 }
 
 // ---------------------------------------------------------------------------
+// Desktop deck tools: [ ↺ UNDO ] [ ? KEYS ] over the portrait, and the keyboard cheat-sheet.
 
-function EmptyDeck({ hasFilters, hasPasses, onResetFilters, onRevisit }: { hasFilters: boolean; hasPasses: boolean; onResetFilters: () => void; onRevisit: () => void }) {
+const KEYS: [string, keyof ReturnType<typeof useI18n>["t"]["shortcuts"]][] = [
+  ["←", "pass"],
+  ["→", "like"],
+  ["↑", "super"],
+  ["Space", "info"],
+  ["Z", "undo"],
+  ["?", "keys"],
+  ["Esc", "close"],
+];
+
+function DeckTools({ canUndo, onUndo, keysOpen, onKeys }: { canUndo: boolean; onUndo: () => void; keysOpen: boolean; onKeys: () => void }) {
+  const { t } = useI18n();
+  const tool = "cell-btn flex h-10 items-center border-l border-line px-3 font-mono text-[11px] tracking-[0.08em] uppercase first:border-l-0";
+  return (
+    <div className="pointer-events-none absolute top-4 left-4 z-[5] hidden flex-col items-start gap-2 lg:flex">
+      <div className="pointer-events-auto flex border border-line bg-ink">
+        <button type="button" onClick={onUndo} disabled={!canUndo} title={`${t.shortcuts.undoLast} (Z)`} className={cn(tool, "text-paper hover:bg-card disabled:text-dim disabled:hover:bg-ink")}>
+          <span>[ ↺ {t.shortcuts.undo} ]</span>
+        </button>
+        <button type="button" onClick={onKeys} aria-expanded={keysOpen} title={`${t.shortcuts.title} (?)`} className={cn(tool, keysOpen ? "bg-cobalt text-white" : "text-paper hover:bg-card")}>
+          <span>[ ? {t.shortcuts.keys} ]</span>
+        </button>
+      </div>
+      {keysOpen && (
+        <motion.dl
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.16 }}
+          className="pointer-events-auto grid w-72 grid-cols-[5.5rem_1fr] border border-line bg-ink font-mono text-[12px] tracking-[0.06em] uppercase"
+          aria-label={t.shortcuts.title}
+        >
+          {KEYS.map(([key, action], i) => (
+            <div key={key} className={cn("contents", i > 0 && "[&>*]:border-t [&>*]:border-line")}>
+              <dt className="border-r border-line px-3 py-2.5 text-paper tabular-nums">{key}</dt>
+              <dd className="px-3 py-2.5 text-mist">{t.shortcuts[action] as string}</dd>
+            </div>
+          ))}
+        </motion.dl>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function EmptyDeck({
+  canUndo,
+  onUndo,
+  hasFilters,
+  hasPasses,
+  onResetFilters,
+  onRevisit,
+}: {
+  canUndo: boolean;
+  onUndo: () => void;
+  hasFilters: boolean;
+  hasPasses: boolean;
+  onResetFilters: () => void;
+  onRevisit: () => void;
+}) {
   const { t } = useI18n();
   return (
     <motion.div
@@ -336,6 +452,11 @@ function EmptyDeck({ hasFilters, hasPasses, onResetFilters, onRevisit }: { hasFi
         {hasPasses && (
           <Button variant="ghost" size="lg" onClick={onRevisit}>
             {t.deck.revisitPasses}
+          </Button>
+        )}
+        {canUndo && (
+          <Button variant="ghost" size="lg" onClick={onUndo}>
+            ↺ {t.shortcuts.undoLast}
           </Button>
         )}
       </div>

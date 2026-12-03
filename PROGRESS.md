@@ -7,8 +7,8 @@ Live checklist for `OVERNIGHT_MASTER_SPEC.md`. Each phase ends with `npm run typ
 | 1 | Expanded catalog (160 films), 96 auteurs, 24 bilingual profiles, Turkish casing | ✅ Done |
 | 2 | Letterboxd `.zip` / `.csv` importer + onboarding/profile panel + demo export | ✅ Done |
 | 3 | `/archive` Screening Room, Film Dossier, Auteur Dossier, 4-tab nav | ✅ Done |
-| 4 | Watchlist overlap, city filter, undo, keyboard HUD | ⏳ Next |
-| 5 | Screening invites (`.ics`), icebreakers, unmatch, match search/sort | ☐ |
+| 4 | Watchlist overlap, city filter, undo, keyboard HUD | ✅ Done |
+| 5 | Screening invites (`.ics`), icebreakers, unmatch, match search/sort | ⏳ Next |
 | 6 | In-place profile editor, JSON backup, `/u/[username]`, 4:5 dossier PNG | ☐ |
 | 7 | Supabase completeness, `/auth`, OG image, manifest, `DEPLOYMENT.md` | ☐ |
 | 8 | 90+ tests, image audit, lint/build, visual QA, `OVERNIGHT_REPORT.md` | ☐ |
@@ -50,3 +50,12 @@ Live checklist for `OVERNIGHT_MASTER_SPEC.md`. Each phase ends with `npm run typ
 - Store: `toggleWatchlist`, `setDoubleFeature`.
 - Sheets now stack correctly: only the top sheet answers `Esc`. Discover ignores a click that ends a drag (a swipe that starts on a poster never opens the dossier) and pauses its shortcuts while a dossier is open.
 - Turkish casing reached the new surfaces: breadcrumbs, known-for lists and relation tags carry their own `lang`.
+
+## Phase 4 — Discovery upgrades
+
+- **BOTH WANT TO SEE:** `Profile.watchlist` feeds the compatibility engine: films on both watchlists land in `compat.shared.watchlist`, add a `sharedWatchlist` highlight ("You both want to see About Dry Grasses") and a small capped bonus (+0.015 per film, max 3). Shown as a cobalt-marked line under the Taste Overlap bars and as a Watchlist section (with `BOTH` tags) in the full dossier.
+- **City filter:** `Filters.city` (`any` or a city), chips derived from the people in the deck with counts; `sameCity` treats `İstanbul`/`Istanbul`/`istanbul` as one. The masthead readout now reflects the real state (`[ FILTERS: IZMIR · ALL MODES ]`, `[ FİLTRELER · 2 ]` on mobile).
+- **Undo:** `undoSwipe` in both repositories, `undoable` + `undoLastSwipe` in the store (`lib/swipes.ts`: the last swipe, unless it became a match). Undone profiles jump back to the top of the deck. `[ ↺ UNDO ]` over the portrait on desktop, a `↺` cell in the mobile action bar, `Z` on the keyboard, and an Undo button on the empty deck.
+- **Keyboard HUD:** `[ ? KEYS ]` (or `?`) opens a 1px-ruled monospace cheat-sheet: `← PASS · → LIKE · ↑ DOUBLE FEATURE · SPACE FULL DOSSIER · Z UNDO · ? KEYS · ESC CLOSE`.
+- TR terminology aligned (`Birlikte izleyelim` for the Double Feature pick everywhere).
+- Tests: 93 passing (city, undo, watchlist bonus + cap).

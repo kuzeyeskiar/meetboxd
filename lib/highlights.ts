@@ -23,6 +23,8 @@ export function describeHighlight(h: Highlight, t: Dictionary, locale: Locale): 
       return H.yourPickTheirTaste(h.film.title);
     case "sameLastWatch":
       return H.sameLastWatch(h.film.title);
+    case "sharedWatchlist":
+      return H.sharedWatchlist(h.film.title);
     case "sharedGenres":
       return H.sharedGenres(h.genres.map((g) => genreLabel(g, locale)).join(` ${H.and} `));
     case "sharedEra":

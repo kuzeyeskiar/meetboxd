@@ -105,6 +105,24 @@ export function ProfileDetail({ profile, compat }: { profile: Profile; compat: C
 
       <DoubleFeatureCell profile={profile} className="border-t border-line" />
 
+      {profile.watchlist && profile.watchlist.length > 0 && (
+        <Section index={idx()} label={compat?.shared.watchlist.length ? `${t.detail.watchlist} // ${t.discover.bothWant} ${pad2(compat.shared.watchlist.length)}` : t.detail.watchlist}>
+          <ul className="grid grid-cols-5 gap-2">
+            {profile.watchlist.slice(0, 5).map((f) => {
+              const both = compat?.shared.watchlist.some((w) => filmKey(w) === filmKey(f));
+              return (
+                <li key={f.id}>
+                  <FilmButton film={f} className="relative">
+                    <Poster film={f} sizes="110px" />
+                    {both && <span className="absolute top-1 left-1 bg-cobalt px-1 py-0.5 font-mono text-[8.5px] leading-none tracking-[0.06em] text-white uppercase">{t.detail.both}</span>}
+                  </FilmButton>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      )}
+
       <Section index={idx()} label={t.detail.topFive}>
         <ol className="flex flex-col">
           {topFive.slice(0, 5).map((f, i) => (

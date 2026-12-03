@@ -30,6 +30,7 @@ export type Highlight =
   | { kind: "theirPickYourTaste"; weight: number; film: Film }
   | { kind: "yourPickTheirTaste"; weight: number; film: Film }
   | { kind: "sameLastWatch"; weight: number; film: Film; mine: number; theirs: number }
+  | { kind: "sharedWatchlist"; weight: number; film: Film }
   | { kind: "sharedGenres"; weight: number; genres: GenreId[] }
   | { kind: "sharedEra"; weight: number; era: EraId }
   | { kind: "sharedVibe"; weight: number; vibe: VibeId };
@@ -45,13 +46,19 @@ export interface Compatibility {
     genres: GenreId[];
     eras: EraId[];
     vibes: VibeId[];
+    /** BOTH WANT TO SEE: films on both watchlists, the instant "let's go watch this together". */
+    watchlist: Film[];
   };
 }
 
 type Taste = Pick<
   Profile,
-  "favorites" | "directors" | "genres" | "topFive" | "lastWatched" | "doubleFeature" | "eras" | "vibes"
+  "favorites" | "directors" | "genres" | "topFive" | "lastWatched" | "doubleFeature" | "eras" | "vibes" | "watchlist"
 >;
+
+/** Watchlist overlap bonus: each shared film adds this to the raw score, up to WATCHLIST_MAX films. */
+export const WATCHLIST_BONUS = 0.015;
+export const WATCHLIST_MAX = 3;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -268,6 +275,12 @@ export function computeCompatibility(me: Taste, them: Taste): Compatibility {
     bonus += 0.02 * (1 - Math.abs(me.lastWatched.rating - them.lastWatched.rating) / 4.5);
   }
 
+  // BOTH WANT TO SEE: films neither has seen yet but both are waiting for.
+  const theirWatch = new Set((them.watchlist ?? []).map(filmKey));
+  const sharedWatchlist = uniqueBy((me.watchlist ?? []).filter((f) => theirWatch.has(filmKey(f))), filmKey);
+  sharedWatchlist.forEach((film, i) => highlights.push({ kind: "sharedWatchlist", weight: 6.5 - i * 0.1, film }));
+  bonus += Math.min(sharedWatchlist.length, WATCHLIST_MAX) * WATCHLIST_BONUS;
+
   const breakdown: Record<Dimension, number> = {
     films: filmsScore,
     directors: directorsScore,
@@ -294,6 +307,7 @@ export function computeCompatibility(me: Taste, them: Taste): Compatibility {
       genres: sharedGenres,
       eras: sharedEras,
       vibes: sharedVibes,
+      watchlist: sharedWatchlist,
     },
   };
 }

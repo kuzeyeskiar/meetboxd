@@ -21,6 +21,8 @@ export interface MeetboxdRepository {
   markRead(matchId: string, at: string): Promise<void>;
   saveFilters(filters: Filters): Promise<void>;
   resetSwipes(scope: "all" | "passes"): Promise<void>;
+  /** Forget one swipe (Undo). Callers only undo swipes that didn't make a match. */
+  undoSwipe(profileId: string): Promise<void>;
   clearAll(): Promise<void>;
   /** Live inbound messages (Supabase realtime). Returns an unsubscribe fn. */
   subscribe?(onMessage: (message: Message) => void): () => void;

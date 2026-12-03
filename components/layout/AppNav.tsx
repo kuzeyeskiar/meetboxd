@@ -6,6 +6,7 @@ import { useChrome, useDeck } from "@/lib/chrome";
 import { activeFilterCount } from "@/lib/filters";
 import { useI18n } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
+import { cityLabel } from "@/lib/locale-text";
 import { cn } from "@/lib/utils";
 import { Logo } from "../ui/primitives";
 import { LanguageToggle } from "./LanguageToggle";
@@ -25,15 +26,17 @@ function useNav() {
   ].map((n) => ({ ...n, active: pathname === n.href || pathname.startsWith(`${n.href}/`) }));
 }
 
-/** `[ FILTERS: ALL MODES · 2 GENRES ]` */
+/** `[ FILTERS: ISTANBUL · ALL MODES · 2 GENRES ]` */
 function useFilterSummary() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { filters } = useStore();
-  const parts = [filters.mode === "any" ? t.filters.allModes : t.modes[filters.mode]];
+  const parts: string[] = [];
+  if (filters.city && filters.city !== "any") parts.push(cityLabel(filters.city, locale));
+  parts.push(filters.mode === "any" ? t.filters.allModes : t.modes[filters.mode]);
   if (filters.genres.length) parts.push(t.filters.genresCount(filters.genres.length));
   if (filters.minScore) parts.push(`${t.common.percent(filters.minScore)}+`);
   if (filters.eras.length + filters.vibes.length) parts.push(t.filters.moreCount(filters.eras.length + filters.vibes.length));
-  return { text: parts.slice(0, 3).join(" · "), active: activeFilterCount(filters) > 0 };
+  return { text: parts.slice(0, 3).join(" · "), active: activeFilterCount(filters) > 0, count: activeFilterCount(filters) };
 }
 
 export function TopNav() {
@@ -84,7 +87,10 @@ export function TopNav() {
               "hover:bg-card",
             )}
           >
-            <span className="lg:hidden">[ {t.nav.filters} ]</span>
+            <span className="lg:hidden">
+              [ {t.nav.filters}
+              {summary.count > 0 && <span className="text-paper tabular-nums"> · {summary.count}</span>} ]
+            </span>
             <span className="hidden max-w-[22rem] truncate lg:inline">
               [ {t.nav.filters}: <span className="text-paper">{summary.text}</span> ]
             </span>

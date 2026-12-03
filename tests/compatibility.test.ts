@@ -22,6 +22,26 @@ describe("computeCompatibility", () => {
       }
   });
 
+  it("rewards films on both watchlists and reports them as BOTH WANT TO SEE", () => {
+    const a = seed("elif");
+    const b = { ...seed("emre") };
+    const base = computeCompatibility(a, { ...b, watchlist: [] });
+    const withOverlap = computeCompatibility(a, b);
+    // Elif and Emre both want to see About Dry Grasses, La Chimera and Oslo, August 31st.
+    expect(withOverlap.shared.watchlist.map((f) => f.id).sort()).toEqual(["about-dry-grasses", "la-chimera", "oslo-august-31st"]);
+    expect(withOverlap.score).toBeGreaterThan(base.score);
+    expect(withOverlap.highlights.some((h) => h.kind === "sharedWatchlist")).toBe(true);
+    expect(base.shared.watchlist).toEqual([]);
+  });
+
+  it("caps the watchlist bonus so it can't outweigh real taste", () => {
+    const wl = FILMS.slice(0, 8);
+    const a = { ...seed("mert"), watchlist: wl };
+    const b = { ...seed("lena"), watchlist: wl };
+    const none = computeCompatibility({ ...a, watchlist: [] }, { ...b, watchlist: [] }).score;
+    expect(computeCompatibility(a, b).score - none).toBeLessThanOrEqual(5);
+  });
+
   it("is symmetric on the score", () => {
     for (const a of SEED_PROFILES.slice(0, 6))
       for (const b of SEED_PROFILES.slice(6)) expect(computeCompatibility(a, b).score).toBe(computeCompatibility(b, a).score);

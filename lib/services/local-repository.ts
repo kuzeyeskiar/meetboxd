@@ -81,6 +81,11 @@ export class LocalRepository implements MeetboxdRepository {
     this.write();
   }
 
+  async undoSwipe(profileId: string): Promise<void> {
+    this.state.swipes = this.state.swipes.filter((s) => s.profileId !== profileId);
+    this.write();
+  }
+
   async resetSwipes(scope: "all" | "passes"): Promise<void> {
     this.state.swipes = scope === "all" ? [] : this.state.swipes.filter((s) => s.action !== "pass");
     this.write();

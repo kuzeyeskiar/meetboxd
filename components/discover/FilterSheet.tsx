@@ -2,8 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import { ERAS, GENRES, VIBES } from "@/data/taxonomy";
-import { activeFilterCount, matchesFilters } from "@/lib/filters";
+import { activeFilterCount, candidateCities, matchesFilters } from "@/lib/filters";
 import { useI18n } from "@/lib/i18n";
+import { cityLabel, sameCity } from "@/lib/locale-text";
 import { useStore } from "@/lib/store";
 import { DEFAULT_FILTERS, type Filters, type Mode } from "@/lib/types";
 import { Sheet } from "../ui/Sheet";
@@ -34,9 +35,23 @@ function FilterForm({ initial, onClose }: { initial: Filters; onClose: () => voi
     });
 
   const pct = (draft.minScore / 90) * 100;
+  const cities = candidateCities(candidates);
   return (
     <div className="flex flex-col">
-      <FilterSection index="01" label={t.filters.mode}>
+      <FilterSection index="01" label={t.filters.city}>
+        <div className="flex flex-wrap gap-2">
+          <Chip active={draft.city === "any"} onClick={() => setDraft((d) => ({ ...d, city: "any" }))}>
+            {t.filters.anyCity}
+          </Chip>
+          {cities.map(({ city, count }) => (
+            <Chip key={city} active={draft.city !== "any" && sameCity(draft.city, city)} onClick={() => setDraft((d) => ({ ...d, city }))}>
+              {cityLabel(city, locale)} <span className="tabular-nums opacity-70">{String(count).padStart(2, "0")}</span>
+            </Chip>
+          ))}
+        </div>
+      </FilterSection>
+
+      <FilterSection index="02" label={t.filters.mode}>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {(["any", "date", "buddy", "both"] as const).map((m) => (
             <Chip key={m} active={draft.mode === m} onClick={() => setDraft((d) => ({ ...d, mode: m as "any" | Mode }))} className="justify-center">
@@ -46,7 +61,7 @@ function FilterForm({ initial, onClose }: { initial: Filters; onClose: () => voi
         </div>
       </FilterSection>
 
-      <FilterSection index="02" label={t.filters.minScore} aside={<span className="display text-[2.4rem] text-paper tabular-nums">{t.common.percent(draft.minScore)}</span>}>
+      <FilterSection index="03" label={t.filters.minScore} aside={<span className="display text-[2.4rem] text-paper tabular-nums">{t.common.percent(draft.minScore)}</span>}>
         <div className="relative h-6">
           <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-line" aria-hidden />
           <span className="absolute top-1/2 left-0 h-1 -translate-y-1/2 bg-cobalt" style={{ width: `${pct}%` }} aria-hidden />
@@ -68,7 +83,7 @@ function FilterForm({ initial, onClose }: { initial: Filters; onClose: () => voi
         </div>
       </FilterSection>
 
-      <FilterSection index="03" label={t.filters.genres}>
+      <FilterSection index="04" label={t.filters.genres}>
         <div className="flex flex-wrap gap-2">
           {GENRES.map((g) => (
             <Chip key={g.id} active={draft.genres.includes(g.id)} onClick={() => toggle("genres", g.id)}>
@@ -78,7 +93,7 @@ function FilterForm({ initial, onClose }: { initial: Filters; onClose: () => voi
         </div>
       </FilterSection>
 
-      <FilterSection index="04" label={t.filters.eras}>
+      <FilterSection index="05" label={t.filters.eras}>
         <div className="flex flex-wrap gap-2">
           {ERAS.map((e) => (
             <Chip key={e.id} active={draft.eras.includes(e.id)} onClick={() => toggle("eras", e.id)}>
@@ -88,7 +103,7 @@ function FilterForm({ initial, onClose }: { initial: Filters; onClose: () => voi
         </div>
       </FilterSection>
 
-      <FilterSection index="05" label={t.filters.vibes}>
+      <FilterSection index="06" label={t.filters.vibes}>
         <div className="flex flex-wrap gap-2">
           {VIBES.map((v) => (
             <Chip key={v.id} active={draft.vibes.includes(v.id)} onClick={() => toggle("vibes", v.id)}>
