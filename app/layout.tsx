@@ -7,14 +7,26 @@ import "@fontsource-variable/geist-mono";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 
+/** Absolute base for OpenGraph/Twitter image URLs: an explicit site URL, else the Vercel production domain, else localhost. */
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Meetboxd · Find someone who stays for the credits",
   description: "A social discovery app for cinephiles. Match on your Four Favorites, directors and hot takes, for dates or film buddies.",
   applicationName: "Meetboxd",
+  appleWebApp: { capable: true, title: "Meetboxd", statusBarStyle: "black-translucent" },
   openGraph: {
-    title: "Meetboxd",
-    description: "Match on your Four Favorites. Dates and film buddies for people who log every film.",
+    title: "Meetboxd — Find someone who stays for the credits.",
+    description: "Match on your Four Favorites. Dates and film buddies for people who log every film. Istanbul · Ankara · Izmir.",
     type: "website",
+    siteName: "Meetboxd",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Meetboxd — Find someone who stays for the credits.",
+    description: "Match on your Four Favorites. Dates and film buddies for people who log every film.",
   },
 };
 

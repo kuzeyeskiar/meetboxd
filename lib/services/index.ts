@@ -1,7 +1,7 @@
 import { LocalRepository } from "./local-repository";
 import type { MeetboxdRepository } from "./repository";
 
-export type { MeetboxdRepository } from "./repository";
+export type { LiveEvents, MeetboxdRepository } from "./repository";
 
 /**
  * Choose the data backend.
@@ -20,7 +20,7 @@ export function isSupabaseConfigured(): boolean {
 export async function createRepository(): Promise<MeetboxdRepository> {
   if (isSupabaseConfigured()) {
     const { SupabaseRepository } = await import("./supabase-repository");
-    return new SupabaseRepository(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+    return new SupabaseRepository();
   }
   return new LocalRepository();
 }

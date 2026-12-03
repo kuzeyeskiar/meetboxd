@@ -97,10 +97,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Live messages from a real backend.
+  // Live changes from a real backend: messages, accepted invites, new matches, unmatches.
   useEffect(() => {
     if (!repo?.subscribe) return;
-    return repo.subscribe((m) => setState((s) => (s.messages.some((x) => x.id === m.id) ? s : { ...s, messages: [...s.messages, m] })));
+    return repo.subscribe({
+      onMessage: (m) => setState((s) => (s.messages.some((x) => x.id === m.id) ? s : { ...s, messages: [...s.messages, m] })),
+      onMessageUpdate: (m) => setState((s) => ({ ...s, messages: s.messages.map((x) => (x.id === m.id ? { ...x, invite: m.invite, text: m.text } : x)) })),
+      onMatch: (m) => setState((s) => (s.matches.some((x) => x.id === m.id) ? s : { ...s, matches: [...s.matches, m] })),
+      onMatchRemoved: (id) => setState((s) => ({ ...s, matches: s.matches.filter((x) => x.id !== id), messages: s.messages.filter((x) => x.matchId !== id) })),
+    });
   }, [repo]);
 
   const profileById = useCallback((id: string) => candidates.find((c) => c.id === id), [candidates]);

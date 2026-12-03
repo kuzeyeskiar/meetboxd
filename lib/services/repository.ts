@@ -1,5 +1,14 @@
 import type { Filters, Match, Message, Profile, Snapshot, Swipe } from "../types";
 
+/** Live changes pushed by a real backend (Supabase realtime). */
+export interface LiveEvents {
+  onMessage?: (message: Message) => void;
+  /** An existing message changed (a screening invite was accepted). */
+  onMessageUpdate?: (message: Message) => void;
+  onMatch?: (match: Match) => void;
+  onMatchRemoved?: (matchId: string) => void;
+}
+
 /**
  * The single seam between UI state and persistence.
  *
@@ -34,6 +43,6 @@ export interface MeetboxdRepository {
    * the snapshot it actually holds afterwards.
    */
   restore(snapshot: Snapshot): Promise<Snapshot>;
-  /** Live inbound messages (Supabase realtime). Returns an unsubscribe fn. */
-  subscribe?(onMessage: (message: Message) => void): () => void;
+  /** Live changes (Supabase realtime). Returns an unsubscribe fn. */
+  subscribe?(events: LiveEvents): () => void;
 }

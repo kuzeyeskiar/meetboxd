@@ -1,8 +1,11 @@
 -- =============================================================================
 -- Meetboxd — Supabase / PostgreSQL schema
--- Tables: profiles, swipes, matches, messages  (+ RLS, triggers, realtime)
--- Run in the Supabase SQL editor or with `supabase db push`.
--- Enable "Anonymous sign-ins" (Auth → Providers) or wire up your own auth.
+-- Tables: profiles, swipes, matches, messages  (+ RLS, triggers, realtime,
+--         the `portraits` storage bucket)
+-- Run in the Supabase SQL editor or with `supabase db push`. Idempotent: safe
+-- to run again on an existing project; v1.0 upgrades are applied in place.
+-- Auth: enable "Anonymous sign-ins" (guest sessions) and "Email" (magic link /
+-- 6-digit code) under Auth → Providers. See DEPLOYMENT.md.
 -- =============================================================================
 
 create extension if not exists "pgcrypto";
@@ -19,13 +22,17 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 
 do $$ begin
-  create type public.message_kind as enum ('text', 'film');
+  create type public.message_kind as enum ('text', 'film', 'invite');
 exception when duplicate_object then null; end $$;
+
+-- v1.0: screening invites. (ADD VALUE IF NOT EXISTS is a no-op when present.)
+alter type public.message_kind add value if not exists 'invite';
 
 -- ---------------------------------------------------------------------------
 -- profiles — one row per auth user
--- Films are stored as JSONB snapshots ({id,title,year,director,genres,palette,
--- motif,posterUrl,tmdbId}) so cards render without extra joins.
+-- Films are stored as JSONB snapshots ({id,title,originalTitle,year,director,
+-- genres,runtime,country,posterUrl,still,imdbId,imdbRating,tmdbId}) so cards
+-- render without extra joins.
 -- ---------------------------------------------------------------------------
 create table if not exists public.profiles (
   id                  uuid primary key references auth.users (id) on delete cascade,
@@ -38,6 +45,7 @@ create table if not exists public.profiles (
   mode                public.match_mode not null default 'both',
   four_favorites      jsonb not null check (jsonb_typeof(four_favorites) = 'array' and jsonb_array_length(four_favorites) = 4),
   top_five            jsonb check (top_five is null or jsonb_typeof(top_five) = 'array'),
+  watchlist           jsonb not null default '[]'::jsonb,  -- Film[] (≤ 8), checked by profiles_watchlist_shape
   favorite_directors  text[] not null default '{}' check (cardinality(favorite_directors) <= 3),
   genres              text[] not null default '{}',
   hot_take            text check (hot_take is null or char_length(hot_take) <= 280),
@@ -52,6 +60,13 @@ create table if not exists public.profiles (
 
 -- Upgrading from the first schema: portraits replace the old accent colour.
 alter table public.profiles add column if not exists photo_url text;
+
+-- v1.0: watchlists ("BOTH WANT TO SEE").
+alter table public.profiles add column if not exists watchlist jsonb not null default '[]'::jsonb;
+do $$ begin
+  alter table public.profiles add constraint profiles_watchlist_shape
+    check (jsonb_typeof(watchlist) = 'array' and jsonb_array_length(watchlist) <= 8);
+exception when duplicate_object then null; end $$;
 
 create index if not exists profiles_mode_idx on public.profiles (mode);
 create index if not exists profiles_genres_idx on public.profiles using gin (genres);
@@ -90,7 +105,8 @@ create index if not exists matches_user_a_idx on public.matches (user_a);
 create index if not exists matches_user_b_idx on public.matches (user_b);
 
 -- ---------------------------------------------------------------------------
--- messages — text or film card
+-- messages — text, film card or screening invite
+-- invite = { films: Film[1..2], format: cinema|mubi|home, venue?, when, note?, status: pending|accepted }
 -- ---------------------------------------------------------------------------
 create table if not exists public.messages (
   id         uuid primary key default gen_random_uuid(),
@@ -99,8 +115,22 @@ create table if not exists public.messages (
   kind       public.message_kind not null default 'text',
   body       text check (body is null or char_length(body) <= 2000),
   film       jsonb,
-  created_at timestamptz not null default now(),
-  check ((kind = 'text' and body is not null) or (kind = 'film' and film is not null))
+  invite     jsonb,
+  created_at timestamptz not null default now()
+);
+
+-- v1.0: invites. Compare kind as text so this works in the same transaction
+-- that added the enum value.
+alter table public.messages add column if not exists invite jsonb;
+alter table public.messages drop constraint if exists messages_check;
+alter table public.messages drop constraint if exists messages_kind_payload;
+alter table public.messages add constraint messages_kind_payload check (
+  (kind::text = 'text' and body is not null)
+  or (kind::text = 'film' and film is not null)
+  or (kind::text = 'invite' and invite is not null
+      and jsonb_typeof(invite -> 'films') = 'array'
+      and jsonb_array_length(invite -> 'films') between 1 and 2
+      and invite ->> 'status' in ('pending', 'accepted'))
 );
 
 create index if not exists messages_match_idx on public.messages (match_id, created_at);
@@ -223,6 +253,14 @@ create policy "participants send messages" on public.messages
 
 revoke update on public.messages from authenticated, anon;
 
+-- v1.0: either participant may flip a screening invite's status (accept / un-accept).
+grant update (invite) on public.messages to authenticated;
+drop policy if exists "participants answer invites" on public.messages;
+create policy "participants answer invites" on public.messages
+  for update to authenticated
+  using (public.is_match_participant(match_id) and kind::text = 'invite')
+  with check (public.is_match_participant(match_id) and kind::text = 'invite');
+
 -- ---------------------------------------------------------------------------
 -- Realtime: stream new messages and matches to clients
 -- ---------------------------------------------------------------------------
@@ -233,3 +271,34 @@ exception when duplicate_object then null; when undefined_object then null; end 
 do $$ begin
   alter publication supabase_realtime add table public.matches;
 exception when duplicate_object then null; when undefined_object then null; end $$;
+
+-- ---------------------------------------------------------------------------
+-- Storage: public `portraits` bucket, each user writes only under <uid>/…
+-- (optional: without it, portraits are stored as downscaled JPEG data URLs)
+-- ---------------------------------------------------------------------------
+do $$ begin
+  insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('portraits', 'portraits', true, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
+  on conflict (id) do nothing;
+
+  drop policy if exists "portraits are public" on storage.objects;
+  create policy "portraits are public" on storage.objects
+    for select using (bucket_id = 'portraits');
+
+  drop policy if exists "upload own portrait" on storage.objects;
+  create policy "upload own portrait" on storage.objects
+    for insert to authenticated
+    with check (bucket_id = 'portraits' and (storage.foldername(name))[1] = auth.uid()::text);
+
+  drop policy if exists "replace own portrait" on storage.objects;
+  create policy "replace own portrait" on storage.objects
+    for update to authenticated
+    using (bucket_id = 'portraits' and (storage.foldername(name))[1] = auth.uid()::text);
+
+  drop policy if exists "delete own portrait" on storage.objects;
+  create policy "delete own portrait" on storage.objects
+    for delete to authenticated
+    using (bucket_id = 'portraits' and (storage.foldername(name))[1] = auth.uid()::text);
+exception when undefined_table or invalid_schema_name then
+  raise notice 'storage schema not available: skipping the portraits bucket';
+end $$;

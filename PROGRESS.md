@@ -10,8 +10,8 @@ Live checklist for `OVERNIGHT_MASTER_SPEC.md`. Each phase ends with `npm run typ
 | 4 | Watchlist overlap, city filter, undo, keyboard HUD | ✅ Done |
 | 5 | Screening invites (`.ics`), icebreakers, unmatch, match search/sort | ✅ Done |
 | 6 | In-place profile editor, JSON backup, `/u/[username]`, 4:5 dossier PNG | ✅ Done |
-| 7 | Supabase completeness, `/auth`, OG image, manifest, `DEPLOYMENT.md` | ⏳ Next |
-| 8 | 90+ tests, image audit, lint/build, visual QA, `OVERNIGHT_REPORT.md` | ☐ |
+| 7 | Supabase completeness, `/auth`, OG image, manifest, `DEPLOYMENT.md` | ✅ Done |
+| 8 | 90+ tests, image audit, lint/build, visual QA, `OVERNIGHT_REPORT.md` | ⏳ Next |
 
 ## Phase 1 — Expanded world & Turkish cinema catalog
 
@@ -82,3 +82,13 @@ Live checklist for `OVERNIGHT_MASTER_SPEC.md`. Each phase ends with `npm run typ
   - *Personal Taste Dossier*: `MEETBOXD // DOSSIER`, portrait, name + city · mode, hot take, Four Favorites with `DIRECTOR · YEAR`, three auteurs (grayscale), cobalt tagline footer. `[ DOWNLOAD 4:5 DOSSIER PNG ]` + public link + copy on `/profile`.
   - All canvas text goes through `upper()` with the right language (`DENİZ`, `İSTANBUL`).
 - Tests: 112 passing (`tests/backup.test.ts`).
+
+## Phase 7 — Supabase, auth, OpenGraph & PWA
+
+- **Local stays default**: no env vars → everything above works offline-first in the browser.
+- **`supabase/schema.sql`** (idempotent upgrade): `profiles.watchlist jsonb` (≤ 8, shape check), `message_kind` + `'invite'`, `messages.invite jsonb` with a kind/payload check written against `kind::text` (safe in the same transaction that adds the enum value), a column-level `update (invite)` grant + "participants answer invites" policy, the existing swipe delete (Undo) and match delete (Unmatch) policies, and a public `portraits` Storage bucket with per-user `<uid>/` write policies.
+- **`lib/services/supabase-*`**: one shared client (`supabase-client.ts`) for the repository and `/auth`; pure row mappers (`supabase-mappers.ts`, unit-tested) for watchlist and invites; the repository now supports `undoSwipe`, `unmatch`, `updateInvite`, `restore`, portrait upload to Storage (data-URL fallback), and realtime for new/updated messages (accepted invites), new matches and unmatches.
+- **`/auth`**: local mode explains where data lives and how to switch; with Supabase: status (guest / email), Email magic link + 6-digit code, one-tap guest session, link an email to a guest without losing data, sign out. `/profile` links to it from the Storage row.
+- **OpenGraph** (`app/opengraph-image.tsx`, 1200×630, Barlow Condensed via `next/og`, prerendered), **apple-icon** (180×180), **`app/manifest.ts`** (standalone, `#090909`), `metadataBase` + Twitter card metadata.
+- **`DEPLOYMENT.md`**: 3-minute Vercel + Supabase (+ optional `TMDB_API_KEY`) guide.
+- `next build`: clean; `/opengraph-image` and `/apple-icon` static. Tests: 117 passing.
