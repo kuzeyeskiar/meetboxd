@@ -219,6 +219,16 @@ export class SupabaseRepository implements MeetboxdRepository {
     if (error) throw error;
   }
 
+  async updateInvite(messageId: string, invite: NonNullable<Message["invite"]>): Promise<void> {
+    const { error } = await this.db.from("messages").update({ invite }).eq("id", messageId);
+    if (error) throw error;
+  }
+
+  async unmatch(matchId: string): Promise<void> {
+    const { error } = await this.db.from("matches").delete().eq("id", matchId);
+    if (error) throw error;
+  }
+
   async markRead(matchId: string, at: string): Promise<void> {
     const me = await this.ensureUser();
     const { data } = await this.db.from("matches").select("user_a").eq("id", matchId).maybeSingle<{ user_a: string }>();

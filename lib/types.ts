@@ -130,7 +130,22 @@ export interface Match {
   lastReadAt: string;
 }
 
-export type MessageKind = "text" | "film";
+export type MessageKind = "text" | "film" | "invite";
+
+export type ScreeningFormat = "cinema" | "mubi" | "home";
+
+/** A Double Feature screening invite, rendered as a ticket in chat. */
+export interface ScreeningInvite {
+  /** One or two films (a double bill pairs one of yours with one of theirs). */
+  films: Film[];
+  format: ScreeningFormat;
+  /** Cinema name for `cinema`, free text otherwise. */
+  venue?: string;
+  /** Local start time, `YYYY-MM-DDTHH:mm` (a floating time, like a cinema listing). */
+  when: string;
+  note?: string;
+  status: "pending" | "accepted";
+}
 
 export interface Message {
   id: string;
@@ -139,6 +154,7 @@ export interface Message {
   kind: MessageKind;
   text?: string;
   film?: Film;
+  invite?: ScreeningInvite;
   at: string;
 }
 

@@ -6,7 +6,7 @@ import { openerFor, simulateReply, typingDelay } from "./conversation";
 import { useI18n } from "./i18n";
 import { createRepository, type MeetboxdRepository } from "./services";
 import { lastUndoable } from "./swipes";
-import { DEFAULT_FILTERS, type Film, type Filters, type Match, type Message, type Profile, type Snapshot, type Swipe, type SwipeAction } from "./types";
+import { DEFAULT_FILTERS, type Film, type Filters, type Match, type Message, type Profile, type ScreeningInvite, type Snapshot, type Swipe, type SwipeAction } from "./types";
 import { filmKey, hash, newId } from "./utils";
 
 interface StoreValue extends Snapshot {
@@ -27,6 +27,10 @@ interface StoreValue extends Snapshot {
   swipe: (profileId: string, action: SwipeAction) => Promise<Match | null>;
   sendText: (matchId: string, text: string) => void;
   sendFilm: (matchId: string, film: Film, note?: string) => void;
+  sendInvite: (matchId: string, invite: ScreeningInvite) => void;
+  /** Accept (or un-accept) a screening invite. */
+  setInviteStatus: (messageId: string, status: ScreeningInvite["status"]) => void;
+  unmatch: (matchId: string) => Promise<void>;
   markRead: (matchId: string) => void;
   setFilters: (f: Filters) => void;
   resetSwipes: (scope: "all" | "passes") => Promise<void>;
@@ -123,8 +127,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const appendMessage = useCallback(
     (m: Message) => {
+      // A simulated reply can land after an unmatch: drop it.
+      if (!stateRef.current.matches.some((x) => x.id === m.matchId)) return;
       setState((s) => ({ ...s, messages: [...s.messages, m] }));
       void repo?.sendMessage(m);
+    },
+    [repo],
+  );
+
+  const setInviteStatus = useCallback(
+    (messageId: string, status: ScreeningInvite["status"]) => {
+      const msg = stateRef.current.messages.find((m) => m.id === messageId);
+      if (!msg?.invite) return;
+      const invite = { ...msg.invite, status };
+      setState((s) => ({ ...s, messages: s.messages.map((m) => (m.id === messageId ? { ...m, invite } : m)) }));
+      void repo?.updateInvite(messageId, invite);
     },
     [repo],
   );
@@ -144,13 +161,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         drafts.forEach((d, i) => {
           delay += typingDelay(d.text);
           later(delay, () => {
-            appendMessage({ id: newId(), matchId, from: "them", kind: d.kind, text: d.text, film: d.film, at: new Date().toISOString() });
+            appendMessage({ id: newId(), matchId, from: "them", kind: d.kind, text: d.text, film: d.film, invite: d.invite, at: new Date().toISOString() });
+            if (d.acceptsInvite) setInviteStatus(d.acceptsInvite, "accepted");
             if (i === drafts.length - 1) setTyping((t) => ({ ...t, [matchId]: false }));
           });
         });
       });
     },
-    [repo, later, appendMessage],
+    [repo, later, appendMessage, setInviteStatus],
   );
 
   const sendText = useCallback(
@@ -169,6 +187,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       scheduleReply(matchId);
     },
     [appendMessage, scheduleReply],
+  );
+
+  const sendInvite = useCallback(
+    (matchId: string, invite: ScreeningInvite) => {
+      appendMessage({ id: newId(), matchId, from: "me", kind: "invite", invite: { ...invite, status: "pending" }, at: new Date().toISOString() });
+      scheduleReply(matchId);
+    },
+    [appendMessage, scheduleReply],
+  );
+
+  const unmatch = useCallback(
+    async (matchId: string) => {
+      setState((s) => ({ ...s, matches: s.matches.filter((m) => m.id !== matchId), messages: s.messages.filter((m) => m.matchId !== matchId) }));
+      setTyping((t) => ({ ...t, [matchId]: false }));
+      await repo?.unmatch(matchId);
+    },
+    [repo],
   );
 
   const markRead = useCallback(
@@ -307,6 +342,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     swipe,
     sendText,
     sendFilm,
+    sendInvite,
+    setInviteStatus,
+    unmatch,
     markRead,
     setFilters,
     resetSwipes,

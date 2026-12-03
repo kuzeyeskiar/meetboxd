@@ -3,13 +3,17 @@
  * the demo-mode reply simulator that makes chats feel alive without a backend.
  */
 import { computeCompatibility, type Compatibility } from "./compatibility";
-import type { Film, Locale, Message, Profile } from "./types";
+import { nextFridayNight, venuesFor } from "./invite";
+import { filmTitle } from "./locale-text";
+import type { Film, Locale, Message, Profile, ScreeningInvite } from "./types";
 import { filmKey, hash, lt, normalize, starString } from "./utils";
 
 type L<T> = Record<Locale, T>;
 
 const ICEBREAKERS: L<{
   sharedFavorite: (f: string) => string;
+  sharedFilm: (f: string) => string;
+  sharedWatchlist: (f: string) => string;
   sharedDirector: (d: string) => string;
   directorCross: (d: string) => string;
   hotTake: (take: string) => string;
@@ -19,6 +23,8 @@ const ICEBREAKERS: L<{
 }> = {
   en: {
     sharedFavorite: (f) => `${f} is in both our Four. Which scene lives in your head rent-free?`,
+    sharedFilm: (f) => `${f} clearly means something to both of us. When did it get you?`,
+    sharedWatchlist: (f) => `We both still haven't seen ${f}. Cinema or MUBI?`,
     sharedDirector: (d) => `Okay, ${d} ranking. Top three, go.`,
     directorCross: (d) => `Your love for ${d} explains a lot. Where should a newcomer start?`,
     hotTake: (take) => `About your hot take — “${take}” — I have notes.`,
@@ -32,6 +38,8 @@ const ICEBREAKERS: L<{
   },
   tr: {
     sharedFavorite: (f) => `${f} ikimizin de Dört Favorisinde. Hangi sahnesi kafanda kirasız oturuyor?`,
+    sharedFilm: (f) => `${f} belli ki ikimiz için de önemli. Seni ne zaman yakaladı?`,
+    sharedWatchlist: (f) => `İkimiz de ${f} filmini hâlâ izlemedik. Sinema mı, MUBI mi?`,
     sharedDirector: (d) => `Tamam, ${d} sıralaması. İlk üç, hadi.`,
     directorCross: (d) => `${d} sevgin çok şey açıklıyor. Yeni başlayan biri nereden başlamalı?`,
     hotTake: (take) => `Tartışmalı fikrin hakkında — “${take}” — notlarım var.`,
@@ -49,22 +57,32 @@ function truncate(s: string, n: number): string {
   return s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s;
 }
 
-export function buildIcebreakers(me: Profile, them: Profile, locale: Locale, compat?: Compatibility): string[] {
+/**
+ * Three openers drawn from what you actually share, most specific first:
+ * a film in both your Fours, a film on both watchlists, a shared auteur (or
+ * one of theirs you already love), then a playful fight about their hot take,
+ * their Double Feature pick and their last rating.
+ */
+export function buildIcebreakers(me: Profile, them: Profile, locale: Locale, compat?: Compatibility, count = 3): string[] {
   const c = compat ?? computeCompatibility(me, them);
   const T = ICEBREAKERS[locale];
   const out: string[] = [];
-  const fav = c.shared.favorites[0] ?? c.shared.films[0];
-  if (fav) out.push(T.sharedFavorite(fav.title));
+  const fav = c.shared.favorites[0];
+  const shared = c.shared.films[0];
+  if (fav) out.push(T.sharedFavorite(filmTitle(fav, locale)));
+  else if (shared) out.push(T.sharedFilm(filmTitle(shared, locale)));
+  const both = c.shared.watchlist?.[0];
+  if (both) out.push(T.sharedWatchlist(filmTitle(both, locale)));
   const dir = c.shared.directors[0];
   if (dir) out.push(T.sharedDirector(dir));
   const cross = c.highlights.find((h) => h.kind === "directorCross");
   if (!dir && cross && cross.kind === "directorCross") out.push(T.directorCross(cross.director));
   const take = lt(them.hotTake, locale);
   if (take) out.push(T.hotTake(truncate(take, 72)));
-  if (them.doubleFeature) out.push(T.pick(them.doubleFeature.film.title));
-  if (out.length < 4 && them.lastWatched) out.push(T.lastWatched(them.lastWatched.film.title, starString(them.lastWatched.rating)));
-  for (const f of T.fallback) if (out.length < 4) out.push(f);
-  return out.slice(0, 4);
+  if (them.doubleFeature) out.push(T.pick(filmTitle(them.doubleFeature.film, locale)));
+  if (them.lastWatched) out.push(T.lastWatched(filmTitle(them.lastWatched.film, locale), starString(them.lastWatched.rating)));
+  for (const f of T.fallback) out.push(f);
+  return out.slice(0, count);
 }
 
 // ---------------------------------------------------------------------------
@@ -82,6 +100,11 @@ const REPLIES: L<{
   generic: string[];
   proposeDate: (f: string) => string;
   sendBack: string;
+  inviteDouble: (a: string, b: string) => string;
+  inviteSingle: (f: string) => string;
+  inviteLoved: (f: string) => string;
+  inviteFormat: { cinema: (venue: string) => string; mubi: string; home: string };
+  theirInviteNote: string;
 }> = {
   en: {
     greeting: ["Hey! Really glad we matched.", "Hi hi! Your Four Favorites had me at hello.", "Hello! Finally, someone with taste."],
@@ -95,6 +118,15 @@ const REPLIES: L<{
     generic: ["Ha, fair enough.", "Okay, I like the way you think.", "That's the most cinephile thing I've read all week.", "Noted. Strongly noted."],
     proposeDate: (f) => `Okay, real question: ${f} this weekend? I'll get the tickets.`,
     sendBack: "Trade you one:",
+    inviteDouble: (a, b) => `${a} and then ${b}? That's not a date, that's a curated programme. Accepted.`,
+    inviteSingle: (f) => `${f}! Yes. I'll bring snacks, you bring opinions.`,
+    inviteLoved: (f) => `You're inviting me to ${f}? It's one of my favourites. Of course I'm in.`,
+    inviteFormat: {
+      cinema: (venue) => `See you at ${venue}. I'll be the one in the third row, centre.`,
+      mubi: "MUBI sync it is. I'll count us down to play.",
+      home: "Your projector, my popcorn. Deal.",
+    },
+    theirInviteNote: "Ticket's in your hands.",
   },
   tr: {
     greeting: ["Selam! Eşleştiğimize çok sevindim.", "Merhaba! Dört Favorin daha ilk bakışta beni kazandı.", "Selam! Sonunda zevk sahibi biri."],
@@ -108,13 +140,25 @@ const REPLIES: L<{
     generic: ["Haha, haklısın.", "Tamam, düşünme şeklini sevdim.", "Bu hafta okuduğum en sinefil cümle bu.", "Not aldım. Altını çizerek."],
     proposeDate: (f) => `Peki, ciddi soru: bu hafta sonu ${f}? Biletler benden.`,
     sendBack: "Benden de bir tane:",
+    inviteDouble: (a, b) => `Önce ${a}, sonra ${b} mi? Bu buluşma değil, küratörlü bir program. Kabul.`,
+    inviteSingle: (f) => `${f}! Evet. Atıştırmalıklar benden, fikirler senden.`,
+    inviteLoved: (f) => `Beni ${f} filmine mi davet ediyorsun? En sevdiklerimden biri. Tabii ki varım.`,
+    inviteFormat: {
+      cinema: (venue) => `Yer ${venue}, tamam. Üçüncü sıranın ortasındaki ben olacağım.`,
+      mubi: "MUBI'de senkron izleyelim. Oynat için geri sayımı ben yaparım.",
+      home: "Projeksiyon senden, patlamış mısır benden. Anlaştık.",
+    },
+    theirInviteNote: "Bilet sende.",
   },
 };
 
 export interface ReplyDraft {
-  kind: "text" | "film";
+  kind: "text" | "film" | "invite";
   text?: string;
   film?: Film;
+  invite?: ScreeningInvite;
+  /** This reply accepts your invite with that message id. */
+  acceptsInvite?: string;
 }
 
 const pick = <T,>(arr: T[], seed: string): T => arr[hash(seed) % arr.length]!;
@@ -123,7 +167,7 @@ const pick = <T,>(arr: T[], seed: string): T => arr[hash(seed) % arr.length]!;
  * Generate a believable reply from a seed profile.
  * Deterministic for a given conversation state, so it's testable.
  */
-export function simulateReply(them: Profile, history: Message[], locale: Locale): ReplyDraft[] {
+export function simulateReply(them: Profile, history: Message[], locale: Locale, now = new Date()): ReplyDraft[] {
   const R = REPLIES[locale];
   const last = [...history].reverse().find((m) => m.from === "me");
   if (!last) return [{ kind: "text", text: pick(R.greeting, them.id) }];
@@ -132,15 +176,26 @@ export function simulateReply(them: Profile, history: Message[], locale: Locale)
   const persona = them.persona?.lines[locale] ?? [];
   const out: ReplyDraft[] = [];
 
+  // A screening invite: react to the exact pairing, then accept it.
+  if (last.kind === "invite" && last.invite) {
+    const inv = last.invite;
+    const [a, b] = inv.films;
+    const loved = inv.films.find((f) => them.favorites.some((x) => filmKey(x) === filmKey(f)) || them.watchlist?.some((x) => filmKey(x) === filmKey(f)));
+    const first = loved ? R.inviteLoved(filmTitle(loved, locale)) : b ? R.inviteDouble(filmTitle(a!, locale), filmTitle(b, locale)) : R.inviteSingle(filmTitle(a!, locale));
+    out.push({ kind: "text", text: first, acceptsInvite: last.id });
+    out.push({ kind: "text", text: inv.format === "cinema" ? R.inviteFormat.cinema(inv.venue || "the cinema") : R.inviteFormat[inv.format] });
+    return out;
+  }
+
   if (last.kind === "film" && last.film) {
     const f = last.film;
     const inFour = them.favorites.some((x) => filmKey(x) === filmKey(f));
     const rated = them.lastWatched && filmKey(them.lastWatched.film) === filmKey(f) ? them.lastWatched : undefined;
     const loveDirector = Boolean(f.director) && them.directors.some((d) => normalize(d) === normalize(f.director));
-    if (inFour) out.push({ kind: "text", text: R.filmInFour(f.title) });
-    else if (rated) out.push({ kind: "text", text: R.filmRated(f.title, starString(rated.rating)) });
+    if (inFour) out.push({ kind: "text", text: R.filmInFour(filmTitle(f, locale)) });
+    else if (rated) out.push({ kind: "text", text: R.filmRated(filmTitle(f, locale), starString(rated.rating)) });
     else if (loveDirector) out.push({ kind: "text", text: R.filmByDirector(f.director) });
-    else out.push({ kind: "text", text: R.filmUnknown(f.title, f.year, f.director) });
+    else out.push({ kind: "text", text: R.filmUnknown(filmTitle(f, locale), f.year, f.director) });
     // Sometimes they trade a film card back.
     if (them.doubleFeature && hash(seed) % 3 === 0 && filmKey(them.doubleFeature.film) !== filmKey(f)) {
       out.push({ kind: "film", film: them.doubleFeature.film, text: R.sendBack });
@@ -149,22 +204,36 @@ export function simulateReply(them: Profile, history: Message[], locale: Locale)
   }
 
   const text = normalize(last.text ?? "");
-  const mentionedFilm = [...them.favorites, ...(them.topFive ?? [])].find((f) => normalize(f.title).length > 3 && text.includes(normalize(f.title)));
+  const mentions = (title: string | undefined) => Boolean(title) && normalize(title!).length > 3 && text.includes(normalize(title!));
+  const mentionedFilm = [...them.favorites, ...(them.topFive ?? [])].find((f) => mentions(f.title) || mentions(f.originalTitle));
   const mentionedDirector = them.directors.find((d) => {
     const surname = normalize(d).split(" ").pop() ?? "";
     return surname.length > 3 && text.includes(surname);
   });
   const isGreeting = /\b(hi|hey|hello|selam|merhaba|slm|hola|yo)\b/.test(text);
 
-  if (mentionedFilm) out.push({ kind: "text", text: R.mentionsFavorite(mentionedFilm.title) });
+  if (mentionedFilm) out.push({ kind: "text", text: R.mentionsFavorite(filmTitle(mentionedFilm, locale)) });
   else if (mentionedDirector) out.push({ kind: "text", text: R.mentionsDirector(mentionedDirector) });
   else if (isGreeting && theirReplies < 2) out.push({ kind: "text", text: pick(R.greeting, seed) });
   else if ((last.text ?? "").includes("?")) out.push({ kind: "text", text: pick(R.question, seed) });
   else out.push({ kind: "text", text: pick(R.generic, seed) });
 
-  // Weave in personality, and after a few exchanges, propose the Double Feature.
+  // Weave in personality, and after a few exchanges, send a screening invite for their Double Feature.
   if (theirReplies >= 3 && theirReplies % 3 === 0 && them.doubleFeature) {
-    out.push({ kind: "text", text: R.proposeDate(them.doubleFeature.film.title) });
+    out.push({ kind: "text", text: R.proposeDate(filmTitle(them.doubleFeature.film, locale)) });
+    if (!history.some((m) => m.kind === "invite" && m.from === "them")) {
+      out.push({
+        kind: "invite",
+        invite: {
+          films: [them.doubleFeature.film],
+          format: "cinema",
+          venue: venuesFor(them.city)[0],
+          when: nextFridayNight(now),
+          note: lt(them.doubleFeature.note, locale) || R.theirInviteNote,
+          status: "pending",
+        },
+      });
+    }
   } else if (persona.length) {
     out.push({ kind: "text", text: persona[(theirReplies + hash(them.id)) % persona.length]! });
   }
@@ -177,7 +246,7 @@ export function openerFor(them: Profile, me: Profile, locale: Locale): string {
   const T = ICEBREAKERS[locale];
   const greet = REPLIES[locale].greeting[hash(them.id + me.username) % 3]!;
   const fav = c.shared.favorites[0];
-  if (fav) return `${greet} ${T.sharedFavorite(fav.title)}`;
+  if (fav) return `${greet} ${T.sharedFavorite(filmTitle(fav, locale))}`;
   const d = c.shared.directors[0];
   if (d) return `${greet} ${T.sharedDirector(d)}`;
   const take = lt(me.hotTake, locale);

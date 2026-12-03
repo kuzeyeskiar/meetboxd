@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FILMS } from "@/data/films";
 import { suggestFirstDateFilm } from "@/lib/compatibility";
@@ -10,7 +10,8 @@ import { buildIcebreakers } from "@/lib/conversation";
 import { describeHighlight } from "@/lib/highlights";
 import { formatClock, formatRelative, useI18n } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
-import type { Film, Message } from "@/lib/types";
+import { personLang } from "@/lib/locale-text";
+import type { Film, Message, Profile } from "@/lib/types";
 import { cn, filmKey, uniqueBy } from "@/lib/utils";
 import { ProfileDetail } from "../discover/ProfileDetail";
 import { FilmButton } from "../dossier/FilmButton";
@@ -20,6 +21,8 @@ import { Headshot } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
 import { Sheet } from "../ui/Sheet";
 import { Button, buttonClass, FilmRating, filmCaption, MatchBlock, Mono } from "../ui/primitives";
+import { InviteSheet } from "./InviteSheet";
+import { ScreeningTicket } from "./ScreeningTicket";
 
 const ENTER = { duration: 0.18, ease: [0.23, 1, 0.32, 1] as const };
 
@@ -42,7 +45,10 @@ export function NoConversation() {
 
 export function ChatView({ matchId }: { matchId: string }) {
   const { t, locale } = useI18n();
-  const { matches, messages, profile: me, profileById, compat, typing, sendText, sendFilm, markRead, simulated } = useStore();
+  const { matches, messages, profile: me, profileById, compat, typing, sendText, sendFilm, sendInvite, setInviteStatus, unmatch, markRead, simulated } = useStore();
+  const router = useRouter();
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [confirmUnmatch, setConfirmUnmatch] = useState(false);
   const match = matches.find((m) => m.id === matchId);
   const them = match ? profileById(match.profileId) : undefined;
   const thread = useMemo(() => messages.filter((m) => m.matchId === matchId), [messages, matchId]);
@@ -95,21 +101,63 @@ export function ChatView({ matchId }: { matchId: string }) {
         <button type="button" onClick={() => setProfileOpen(true)} className="cell-btn flex min-w-0 flex-1 items-center gap-3 px-3 text-left hover:bg-card sm:px-5">
           <Headshot person={them} size={40} />
           <span className="min-w-0">
-            <span className="display block truncate text-[1.75rem] text-paper">{them.displayName}</span>
+            <span lang={personLang(them.displayName)} className="display block truncate text-[1.75rem] text-paper">
+              {them.displayName}
+            </span>
             <span className="mono block truncate text-[11px]">{isTyping ? <span className="text-paper">{t.matches.typing}</span> : `[ ${t.common.viewProfile} ]`}</span>
           </span>
         </button>
         <div className="hidden items-center border-l border-line px-4 sm:flex">
           <MatchBlock score={match.score} size="sm" />
         </div>
+        <button
+          type="button"
+          onClick={() => setConfirmUnmatch((v) => !v)}
+          aria-expanded={confirmUnmatch}
+          className={cn("cell-btn flex items-center border-l border-line px-3 font-mono text-[10.5px] tracking-[0.06em] uppercase sm:px-4 sm:text-[11px]", confirmUnmatch ? "bg-card text-paper" : "text-mist hover:bg-card hover:text-paper")}
+        >
+          <span>
+            [ <span className="sm:hidden">{t.chat.unmatchShort}</span>
+            <span className="hidden sm:inline">{t.chat.unmatch}</span> ]
+          </span>
+        </button>
       </header>
+      <AnimatePresence initial={false}>
+        {confirmUnmatch && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={ENTER} className="shrink-0 border-b border-line" role="alertdialog" aria-label={t.chat.unmatchConfirm}>
+            <p className="px-4 py-3 text-[14px] leading-snug text-paper/90 lg:px-8">{t.chat.unmatchBody(them.displayName)}</p>
+            <div className="grid grid-cols-2 border-t border-line">
+              <button type="button" onClick={() => setConfirmUnmatch(false)} className="cell-btn flex h-12 items-center justify-center font-mono text-[11px] tracking-[0.06em] text-paper uppercase hover:bg-card">
+                <span>[ {t.chat.keep} ]</span>
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await unmatch(matchId);
+                  router.replace("/matches");
+                }}
+                className="cell-btn flex h-12 items-center justify-center border-l border-line bg-paper font-mono text-[11px] tracking-[0.06em] text-ink uppercase hover:bg-white"
+              >
+                <span>[ {t.chat.unmatchConfirm} ]</span>
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Messages */}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 lg:px-8">
         <div className="mx-auto flex max-w-2xl flex-col gap-1.5">
           <MatchIntro them={them} matchedAt={match.createdAt} highlight={c?.highlights[0] ? describeHighlight(c.highlights[0], t, locale) : null} />
           {thread.map((m, i) => (
-            <Bubble key={m.id} message={m} first={i === 0 || thread[i - 1]!.from !== m.from} />
+            <Bubble
+              key={m.id}
+              message={m}
+              first={i === 0 || thread[i - 1]!.from !== m.from}
+              me={me}
+              them={them}
+              onToggleInvite={() => m.invite && setInviteStatus(m.id, m.invite.status === "accepted" ? "pending" : "accepted")}
+            />
           ))}
           <AnimatePresence>{isTyping && <TypingBubble key="typing" />}</AnimatePresence>
         </div>
@@ -161,6 +209,18 @@ export function ChatView({ matchId }: { matchId: string }) {
           </button>
           <button
             type="button"
+            onClick={() => setInviteOpen(true)}
+            aria-label={t.invite.cta}
+            title={t.invite.cta}
+            className="cell-btn flex items-center border-r border-line px-3 font-mono text-[11px] tracking-[0.06em] text-paper uppercase hover:bg-card sm:px-4"
+          >
+            <span>
+              [ <span className="sm:hidden">{t.invite.ctaShort}</span>
+              <span className="hidden sm:inline">{t.invite.cta}</span> ]
+            </span>
+          </button>
+          <button
+            type="button"
             onClick={() => setShowIcebreakers((s) => !s)}
             aria-label={t.chat.icebreakers}
             aria-pressed={showIcebreakers}
@@ -199,6 +259,17 @@ export function ChatView({ matchId }: { matchId: string }) {
       <Sheet open={profileOpen} onClose={() => setProfileOpen(false)} wide bleed label={them.displayName}>
         <ProfileDetail profile={them} compat={c} />
       </Sheet>
+      <InviteSheet
+        open={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+        me={me}
+        them={them}
+        onSend={(invite) => {
+          sendInvite(matchId, invite);
+          setInviteOpen(false);
+          setShowIcebreakers(false);
+        }}
+      />
       <FilmSendSheet
         open={filmOpen}
         onClose={() => setFilmOpen(false)}
@@ -232,12 +303,14 @@ function MatchIntro({ them, matchedAt, highlight }: { them: { displayName: strin
   );
 }
 
-function Bubble({ message, first }: { message: Message; first: boolean }) {
+function Bubble({ message, first, me, them, onToggleInvite }: { message: Message; first: boolean; me: Profile; them: Profile; onToggleInvite: () => void }) {
   const { locale } = useI18n();
   const mine = message.from === "me";
   return (
     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={ENTER} className={cn("flex flex-col", mine ? "items-end" : "items-start", first && "mt-3")}>
-      {message.kind === "film" && message.film ? (
+      {message.kind === "invite" && message.invite ? (
+        <ScreeningTicket message={message} me={me} them={them} onToggleAccept={onToggleInvite} />
+      ) : message.kind === "film" && message.film ? (
         <FilmCard film={message.film} note={message.text} mine={mine} />
       ) : (
         <div className={cn("max-w-[80%] px-4 py-2.5 text-[15px] leading-snug whitespace-pre-wrap", mine ? "bg-paper text-ink" : "border border-line bg-card text-paper")}>{message.text}</div>

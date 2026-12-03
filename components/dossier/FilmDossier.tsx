@@ -36,7 +36,7 @@ export function FilmDossier({ film: given }: { film: Film }) {
   const alt = altTitle(film, locale);
   const director = film.director ? directorProfile(film.director) : null;
   const inMyFour = profile?.favorites.some((f) => filmKey(f) === filmKey(film));
-  const meta = [film.year, film.runtime ? t.common.minutes(film.runtime) : null, film.country ? countryLabel(film.country, locale) : null].filter(Boolean).join(" · ");
+  const meta = [film.year, film.runtime ? t.common.minutes(film.runtime) : null].filter(Boolean).join(" · ");
 
   return (
     <article>
@@ -54,7 +54,15 @@ export function FilmDossier({ film: given }: { film: Film }) {
               {alt}
             </p>
           )}
-          <p className="mono mt-2 text-[12px]">{meta}</p>
+          <p className="mono mt-2 text-[12px]">
+            {meta}
+            {film.country && (
+              <>
+                {" · "}
+                <span lang={film.country === "Türkiye" ? "tr" : undefined}>{countryLabel(film.country, locale)}</span>
+              </>
+            )}
+          </p>
           <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
             {film.imdbRating || film.tmdbRating ? (
               <span className="inline-flex h-7 items-center bg-cobalt px-2 font-mono text-[11px] tracking-[0.06em] text-white uppercase tabular-nums">

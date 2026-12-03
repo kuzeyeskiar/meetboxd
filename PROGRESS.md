@@ -8,8 +8,8 @@ Live checklist for `OVERNIGHT_MASTER_SPEC.md`. Each phase ends with `npm run typ
 | 2 | Letterboxd `.zip` / `.csv` importer + onboarding/profile panel + demo export | ✅ Done |
 | 3 | `/archive` Screening Room, Film Dossier, Auteur Dossier, 4-tab nav | ✅ Done |
 | 4 | Watchlist overlap, city filter, undo, keyboard HUD | ✅ Done |
-| 5 | Screening invites (`.ics`), icebreakers, unmatch, match search/sort | ⏳ Next |
-| 6 | In-place profile editor, JSON backup, `/u/[username]`, 4:5 dossier PNG | ☐ |
+| 5 | Screening invites (`.ics`), icebreakers, unmatch, match search/sort | ✅ Done |
+| 6 | In-place profile editor, JSON backup, `/u/[username]`, 4:5 dossier PNG | ⏳ Next |
 | 7 | Supabase completeness, `/auth`, OG image, manifest, `DEPLOYMENT.md` | ☐ |
 | 8 | 90+ tests, image audit, lint/build, visual QA, `OVERNIGHT_REPORT.md` | ☐ |
 
@@ -59,3 +59,15 @@ Live checklist for `OVERNIGHT_MASTER_SPEC.md`. Each phase ends with `npm run typ
 - **Keyboard HUD:** `[ ? KEYS ]` (or `?`) opens a 1px-ruled monospace cheat-sheet: `← PASS · → LIKE · ↑ DOUBLE FEATURE · SPACE FULL DOSSIER · Z UNDO · ? KEYS · ESC CLOSE`.
 - TR terminology aligned (`Birlikte izleyelim` for the Double Feature pick everywhere).
 - Tests: 93 passing (city, undo, watchlist bonus + cap).
+
+## Phase 5 — Screening invites & chat
+
+- **`kind: "invite"` messages** (`lib/types.ts`): `ScreeningInvite { films (1–2), format: cinema | mubi | home, venue, when (local YYYY-MM-DDTHH:mm), note, status: pending | accepted }`.
+- **Composer** (`InviteSheet`): drafts a double bill from a film you both want to see (or your pick) + their Double Feature, `[ CINEMA ] [ MUBI ] [ HOME ]` format cells, real repertory venues per city (Kadıköy Sineması, Atlas 1948, Büyülü Fener Kızılay, İzmir Sanat …) or free text, date/time defaulting to next Friday 21:00, note.
+- **Screening Ticket** in chat: header stub with ticket number, posters + vertical `ADMIT TWO` stub, numbered programme, FORMAT / WHEN / RUNTIME cells (double bill + 20-min intermission), venue, note, status, `[ ACCEPT SCREENING ]` toggle for invites you receive and `[ DOWNLOAD .ICS ]`.
+- **`lib/ics.ts`**: RFC 5545 VCALENDAR with a Europe/Istanbul VTIMEZONE, DTSTART/DTEND from the total runtime, escaped TEXT, 75-octet UTF-8 line folding, CONFIRMED/TENTATIVE status and a 1-hour alarm.
+- **Demo replies**: matches answer an invite in character (they recognise their own favourites, react to the exact pairing, and to the format/venue), then accept it; after a few messages they send *you* a ticket for their Double Feature. Film titles in replies follow the UI language (Turkish films by their original title in TR).
+- **Icebreakers**: three chips, most specific first: a film in both Fours (or one that matters to both), a film on both watchlists ("We both still haven't seen About Dry Grasses. Cinema or MUBI?"), a shared auteur, then their hot take.
+- **Unmatch** with a confirmation strip (`[ KEEP ] [ CONFIRM UNMATCH ]`); conversations and pending simulated replies go with it, the swipe stays so they don't return to the deck.
+- **Match list**: search by name/username and `ALL · UNREAD · DOUBLE FEATURE ★` tabs with counts; invite previews in the list.
+- Tests: 108 passing (`tests/invite.test.ts`: helpers, ICS, simulator, icebreakers).

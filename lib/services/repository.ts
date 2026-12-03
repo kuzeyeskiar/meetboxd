@@ -18,6 +18,10 @@ export interface MeetboxdRepository {
   /** Persist a swipe; resolves to a Match when the like is mutual. */
   recordSwipe(swipe: Swipe, context: { me: Profile; them: Profile; score: number }): Promise<Match | null>;
   sendMessage(message: Message): Promise<void>;
+  /** Persist a screening invite's new status (accept / un-accept). */
+  updateInvite(messageId: string, invite: NonNullable<Message["invite"]>): Promise<void>;
+  /** Remove a match and its conversation. The swipe stays, so they don't come back to the deck. */
+  unmatch(matchId: string): Promise<void>;
   markRead(matchId: string, at: string): Promise<void>;
   saveFilters(filters: Filters): Promise<void>;
   resetSwipes(scope: "all" | "passes"): Promise<void>;

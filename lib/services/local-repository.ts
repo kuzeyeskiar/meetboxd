@@ -71,6 +71,17 @@ export class LocalRepository implements MeetboxdRepository {
     this.write();
   }
 
+  async updateInvite(messageId: string, invite: NonNullable<Message["invite"]>): Promise<void> {
+    this.state.messages = this.state.messages.map((m) => (m.id === messageId ? { ...m, invite } : m));
+    this.write();
+  }
+
+  async unmatch(matchId: string): Promise<void> {
+    this.state.matches = this.state.matches.filter((m) => m.id !== matchId);
+    this.state.messages = this.state.messages.filter((m) => m.matchId !== matchId);
+    this.write();
+  }
+
   async markRead(matchId: string, at: string): Promise<void> {
     this.state.matches = this.state.matches.map((m) => (m.id === matchId ? { ...m, lastReadAt: at } : m));
     this.write();
