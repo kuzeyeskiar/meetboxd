@@ -1,6 +1,6 @@
 /**
  * Live check that every image URL Meetboxd ships answers 200 with an image:
- * catalog posters, director portraits and profile portraits, both the stored
+ * catalog posters, trailer stills, director portraits and profile portraits, both the stored
  * URL and the CDN-sized variant the UI actually requests.
  *
  *   npm run verify:images
@@ -22,6 +22,10 @@ function checks(): Check[] {
   for (const f of FILMS) {
     out.push({ label: `poster · ${f.title}`, url: f.posterUrl! });
     out.push({ label: `poster@384 · ${f.title}`, url: sizedImage(f.posterUrl!, 384) });
+    if (f.still) {
+      out.push({ label: `still · ${f.title}`, url: f.still });
+      out.push({ label: `still@640 · ${f.title}`, url: sizedImage(f.still, 640) });
+    }
   }
   for (const d of DIRECTORS) {
     out.push({ label: `director · ${d.name}`, url: d.photo! });

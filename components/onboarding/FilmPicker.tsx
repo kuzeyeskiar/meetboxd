@@ -6,9 +6,9 @@ import { useI18n } from "@/lib/i18n";
 import { searchCatalog, searchFilms, type CinemaSource } from "@/lib/tmdb";
 import type { Film } from "@/lib/types";
 import { cn, filmKey } from "@/lib/utils";
-import { IconCheck, IconSearch, IconX } from "../ui/Icons";
+import { IconSearch } from "../ui/Icons";
 import { Poster } from "../ui/Poster";
-import { FilmRating } from "../ui/primitives";
+import { FilmRating, filmCaption, Mono } from "../ui/primitives";
 
 /**
  * Searchable poster grid. Any film on IMDb (or TMDB, when the server has a
@@ -61,31 +61,31 @@ export function FilmPicker({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t.onboarding.searchFilms}
           aria-label={t.onboarding.searchFilms}
-          className="field h-12 pr-11 pl-10"
+          className="field h-12 pr-24 pl-10"
           type="search"
           enterKeyHint="search"
           autoComplete="off"
           spellCheck={false}
         />
         {query && (
-          <button type="button" onClick={() => setQuery("")} aria-label={t.common.clear} className="press absolute top-1/2 right-1 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-mist hover:text-paper">
-            <IconX size={16} />
+          <button type="button" onClick={() => setQuery("")} aria-label={t.common.clear} className="press absolute top-1/2 right-1 grid h-10 -translate-y-1/2 place-items-center px-2 font-mono text-[11px] tracking-[0.06em] text-mist uppercase hover:text-paper">
+            [ {t.common.clear} ]
           </button>
         )}
       </div>
-      <div className="flex items-center justify-between gap-3 text-[12px] text-dim">
-        <span>{t.onboarding.searchHint}</span>
-        <span className="inline-flex shrink-0 items-center gap-1.5" aria-live="polite">
-          <span className={cn("h-1.5 w-1.5 rounded-full", result.source === "catalog" ? "bg-mist/50" : "bg-amber", loading && q && "animate-pulse")} />
+      <div className="flex items-center justify-between gap-3">
+        <Mono className="text-[11px]">{t.onboarding.searchHint}</Mono>
+        <span className="inline-flex shrink-0 items-center gap-2 font-mono text-[11px] tracking-[0.06em] text-paper uppercase" aria-live="polite">
+          <span className={cn("h-2 w-2", result.source === "catalog" ? "bg-mist" : "bg-cobalt", loading && q && "animate-pulse")} />
           {loading && q ? t.onboarding.searching : sourceLabel}
         </span>
       </div>
 
       {showSuggestions && (
         <div>
-          {suggestionsLabel && <p className="mb-3 text-[13px] font-medium text-paper">{suggestionsLabel}</p>}
+          {suggestionsLabel && <Mono className="mb-3">{suggestionsLabel}</Mono>}
           <Grid films={suggestions} selectedKeys={selectedKeys} onChoose={onSelect} />
-          <div className="hairline-t my-6" />
+          <div className="my-6 border-t border-line" />
         </div>
       )}
 
@@ -94,7 +94,7 @@ export function FilmPicker({
           <Grid films={result.films} selectedKeys={selectedKeys} onChoose={onSelect} />
         </div>
       ) : (
-        <p className="py-12 text-center text-[14px] text-mist">{loading ? t.onboarding.searching : t.onboarding.noResults}</p>
+        <Mono className="py-12 text-center">{loading ? t.onboarding.searching : t.onboarding.noResults}</Mono>
       )}
     </div>
   );
@@ -108,18 +108,14 @@ function Grid({ films, selectedKeys, onChoose }: { films: Film[]; selectedKeys: 
         return (
           <li key={f.id}>
             <button type="button" onClick={() => onChoose(f)} aria-pressed={isSelected} className="group press block w-full text-left">
-              <div className={cn("relative rounded-md transition-shadow duration-200", isSelected && "ring-2 ring-amber ring-offset-2 ring-offset-ink-2")}>
+              <div className={cn("relative border p-[3px] transition-colors duration-150", isSelected ? "border-cobalt bg-cobalt" : "border-line group-hover:border-line-strong")}>
                 <Poster film={f} sizes="(min-width: 640px) 120px, 30vw" />
-                {isSelected && (
-                  <span className="absolute top-1.5 right-1.5 grid h-6 w-6 place-items-center rounded-full bg-amber text-ink shadow">
-                    <IconCheck size={13} />
-                  </span>
-                )}
+                {isSelected && <span className="absolute top-1 left-1 bg-cobalt px-1.5 py-1 font-mono text-[9px] leading-none tracking-[0.06em] text-white uppercase">✓</span>}
               </div>
-              <div className="mt-2 line-clamp-2 text-[12.5px] leading-tight text-paper">{f.title}</div>
-              <div className="mt-0.5 flex items-baseline gap-1.5 text-[11.5px] text-dim tabular-nums">
-                {f.year}
-                <FilmRating film={f} className="text-mist" />
+              <div className="mt-2 line-clamp-2 text-[13px] leading-tight text-paper">{f.title}</div>
+              <div className="mono mt-1 flex items-baseline gap-1.5 text-[10.5px]">
+                <span className="truncate">{filmCaption(f)}</span>
+                <FilmRating film={f} className="shrink-0" />
               </div>
             </button>
           </li>

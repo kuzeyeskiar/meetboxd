@@ -52,6 +52,8 @@ export interface Film {
   country?: string;
   /** Full-size poster on a CDN that resizes on the fly (IMDb/Amazon, TMDB). */
   posterUrl?: string;
+  /** 16:9 frame from the official trailer (IMDb video thumbnail). */
+  still?: string;
   /** `tt…` */
   imdbId?: string;
   /** IMDb user rating, 1–10. */

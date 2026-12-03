@@ -6,13 +6,13 @@ import { createPortal } from "react-dom";
 import { useMediaQuery } from "@/lib/hooks";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { IconX } from "./Icons";
 
 const DRAWER = [0.32, 0.72, 0, 1] as const; // iOS sheet curve
 
 /**
- * Bottom sheet on mobile (grab the handle to drag; it dismisses on distance or
- * a flick, and the backdrop fades with it), side drawer on desktop.
+ * Flat panel: bottom sheet on mobile (grab the bar to drag; dismisses on
+ * distance or a flick, backdrop tracks it), side panel on desktop. Square
+ * corners, 1px rules, no shadow, no blur.
  */
 export function Sheet({
   open,
@@ -77,12 +77,12 @@ export function Sheet({
       {open && (
         <div className="fixed inset-0 z-50" role="presentation">
           <motion.div
-            className="absolute inset-0 bg-[rgb(5_7_9/0.62)]"
+            className="absolute inset-0 bg-ink/80"
             style={desktop ? undefined : { opacity: backdrop }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.2 } }}
-            transition={{ duration: 0.3 }}
+            exit={{ opacity: 0, transition: { duration: 0.18 } }}
+            transition={{ duration: 0.24 }}
             onClick={onClose}
           />
           <motion.div
@@ -92,8 +92,8 @@ export function Sheet({
             aria-label={title ? undefined : label}
             initial={offscreen}
             animate={{ x: 0, y: 0 }}
-            exit={{ ...offscreen, transition: { duration: 0.24, ease: DRAWER } }}
-            transition={{ duration: 0.45, ease: DRAWER }}
+            exit={{ ...offscreen, transition: { duration: 0.22, ease: DRAWER } }}
+            transition={{ duration: 0.42, ease: DRAWER }}
             style={desktop ? undefined : { y }}
             drag={desktop ? false : "y"}
             dragListener={false}
@@ -102,37 +102,37 @@ export function Sheet({
             dragElastic={{ top: 0.05, bottom: 0.7 }}
             onDragEnd={onDragEnd}
             className={cn(
-              "absolute flex flex-col bg-ink-2 shadow-[0_-24px_60px_-20px_rgb(2_4_7/0.8)]",
+              "absolute flex flex-col border-line bg-ink",
               desktop
-                ? cn("top-0 h-full border-line", side === "right" ? "right-0 border-l" : "left-0 border-r", wide ? "w-[560px]" : "w-[440px]")
-                : "inset-x-0 bottom-0 max-h-[94dvh] overflow-hidden rounded-t-[1.75rem] border-t border-line",
+                ? cn("top-0 h-full", side === "right" ? "right-0 border-l" : "left-0 border-r", wide ? "w-[600px]" : "w-[460px]")
+                : "inset-x-0 bottom-0 max-h-[94dvh] overflow-hidden border-t",
             )}
           >
             {!desktop && (
-              <div className="absolute inset-x-0 top-0 z-20 flex touch-none justify-center pt-2.5 pb-4" aria-hidden onPointerDown={startDrag}>
-                <span className="h-1 w-10 rounded-full bg-white/30 shadow-[0_1px_2px_rgb(0_0_0/0.4)]" />
+              <div className="absolute inset-x-0 top-0 z-20 flex touch-none justify-center pt-2 pb-3" aria-hidden onPointerDown={startDrag}>
+                <span className="h-1 w-12 bg-line-strong" />
               </div>
             )}
             {(title || subtitle) && (
-              <div className="flex touch-none items-start justify-between gap-4 px-6 pt-7 pb-4 md:touch-auto md:pt-8" onPointerDown={startDrag}>
+              <div className="flex touch-none items-start justify-between gap-4 border-b border-line px-5 pt-6 pb-4 md:touch-auto md:px-6 md:pt-6" onPointerDown={startDrag}>
                 <div className="min-w-0">
                   {title && (
-                    <h2 id={titleId} className="font-serif text-[1.9rem] leading-none text-paper">
+                    <h2 id={titleId} className="display text-[2.2rem] text-paper">
                       {title}
                     </h2>
                   )}
-                  {subtitle && <p className="mt-2 text-[14px] text-mist">{subtitle}</p>}
+                  {subtitle && <p className="mono mt-2">{subtitle}</p>}
                 </div>
                 <CloseButton onClose={onClose} label={t.common.close} />
               </div>
             )}
             {!title && !subtitle && (
               <div className="absolute top-3 right-3 z-20">
-                <CloseButton onClose={onClose} label={t.common.close} glass />
+                <CloseButton onClose={onClose} label={t.common.close} solid />
               </div>
             )}
-            <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", !bleed && "px-6 pb-6", bleed && "pb-[max(1.5rem,env(safe-area-inset-bottom))]")}>{children}</div>
-            {footer && <div className="border-t border-line px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>}
+            <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", !bleed && "px-5 py-5 md:px-6", bleed && "pb-[max(1.5rem,env(safe-area-inset-bottom))]")}>{children}</div>
+            {footer && <div className="border-t border-line px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6">{footer}</div>}
           </motion.div>
         </div>
       )}
@@ -141,18 +141,18 @@ export function Sheet({
   );
 }
 
-function CloseButton({ onClose, label, glass = false }: { onClose: () => void; label: string; glass?: boolean }) {
+function CloseButton({ onClose, label, solid = false }: { onClose: () => void; label: string; solid?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClose}
       aria-label={label}
       className={cn(
-        "press -mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-paper/80 hover:text-paper",
-        glass ? "glass-light mr-0" : "hover:bg-white/[0.06]",
+        "press grid h-11 shrink-0 place-items-center border px-3 font-mono text-[11px] tracking-[0.08em] uppercase",
+        solid ? "border-ink bg-ink text-paper hover:bg-card-2" : "border-line text-mist hover:border-line-strong hover:text-paper",
       )}
     >
-      <IconX size={18} />
+      [ ESC ]
     </button>
   );
 }

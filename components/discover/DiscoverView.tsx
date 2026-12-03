@@ -1,51 +1,51 @@
 "use client";
 
-import { AnimatePresence, motion, useMotionValue } from "framer-motion";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { activeFilterCount, matchesFilters } from "@/lib/filters";
+import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue, type PanInfo } from "framer-motion";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useChrome, useDeck } from "@/lib/chrome";
+import { activeFilterCount } from "@/lib/filters";
 import { isTypingTarget } from "@/lib/hooks";
 import { useI18n } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
-import { DEFAULT_FILTERS, type Match, type SwipeAction } from "@/lib/types";
+import { DEFAULT_FILTERS, type Match, type Profile, type SwipeAction } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { LanguageToggle } from "../layout/LanguageToggle";
-import { IconHeart, IconInfo, IconRefresh, IconSliders, IconTicket, IconX } from "../ui/Icons";
 import { Sheet } from "../ui/Sheet";
-import { Button, Logo, MatchPill } from "../ui/primitives";
-import { BreakdownBars, HighlightList } from "./CompatBreakdown";
+import { Button } from "../ui/primitives";
+import { Dossier } from "./Dossier";
 import { FilterSheet } from "./FilterSheet";
 import { MatchModal } from "./MatchModal";
 import { ProfileDetail } from "./ProfileDetail";
-import { BackCard, SwipeCard, type SwipeCardHandle } from "./SwipeCard";
+
+const DISTANCE = 120; // px past which a release commits
+const VELOCITY = 600; // px/s flick that commits regardless of distance
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+
+interface DossierHandle {
+  decide: (action: SwipeAction) => void;
+}
 
 export function DiscoverView() {
-  const { t } = useI18n();
   const store = useStore();
-  const { candidates, swipes, filters, compat, profile, setFilters, resetSwipes, profileById } = store;
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const { swipes, filters, compat, profile, setFilters, resetSwipes, profileById } = store;
+  const { filtersOpen, setFiltersOpen } = useChrome();
+  const deck = useDeck();
   const [detailId, setDetailId] = useState<string | null>(null);
   const [match, setMatch] = useState<Match | null>(null);
-  const topRef = useRef<SwipeCardHandle>(null);
+  const topRef = useRef<DossierHandle>(null);
   const progress = useMotionValue(0);
-
-  // Best matches first.
-  const deck = useMemo(() => {
-    const swiped = new Set(swipes.map((s) => s.profileId));
-    return candidates
-      .filter((c) => !swiped.has(c.id) && matchesFilters(c, compat(c.id), filters))
-      .sort((a, b) => (compat(b.id)?.score ?? 0) - (compat(a.id)?.score ?? 0));
-  }, [candidates, swipes, filters, compat]);
 
   const top = deck[0];
   const next = deck[1];
 
-  // The card underneath has risen into place: reset shared drag progress in the same commit.
+  // The dossier underneath is now on top: reset the shared drag progress in the same commit.
   useLayoutEffect(() => {
     progress.set(0);
   }, [top?.id, progress]);
+  useEffect(() => () => setFiltersOpen(false), [setFiltersOpen]);
+
   const overlayOpen = filtersOpen || Boolean(detailId) || Boolean(match);
 
-  const onSwiped = useCallback(
+  const onDecided = useCallback(
     async (profileId: string, action: SwipeAction) => {
       const m = await store.swipe(profileId, action);
       if (m) setMatch(m);
@@ -53,7 +53,7 @@ export function DiscoverView() {
     [store],
   );
 
-  // Keyboard: ← pass, → like, ↑ Double Feature, Space full profile
+  // Keyboard: ← pass, → like, ↑ Double Feature, Space full dossier
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -67,122 +67,50 @@ export function DiscoverView() {
       const action = map[e.key];
       if (action) {
         e.preventDefault();
-        topRef.current?.swipe(action);
+        topRef.current?.decide(action);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [top, overlayOpen, match, filtersOpen]);
 
-  const filterCount = activeFilterCount(filters);
   const detailProfile = detailId ? profileById(detailId) : undefined;
-  const topCompat = top ? compat(top.id) : null;
 
   return (
-    <div className="flex min-h-0 flex-1">
-      {/* Stage */}
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center justify-between gap-3 px-4 sm:px-6 lg:h-20 lg:px-10">
-          <div className="flex min-w-0 items-baseline gap-3">
-            <Logo compact className="self-center lg:hidden" />
-            <h1 className="font-serif text-[1.75rem] leading-none lg:text-[2.25rem]">{t.nav.discover}</h1>
-            {deck.length > 0 && <span className="hidden text-[13px] text-dim tabular-nums sm:inline">{t.deck.left(deck.length)}</span>}
-          </div>
-          <div className="flex items-center gap-2">
-            <LanguageToggle className="lg:hidden" />
-            <button
-              type="button"
-              onClick={() => setFiltersOpen(true)}
-              className={cn(
-                "press inline-flex h-10 items-center gap-2 rounded-full border px-3.5 text-[13px]",
-                filterCount ? "border-amber/50 text-paper" : "border-line text-mist hover:border-line-strong hover:text-paper",
-              )}
-            >
-              <IconSliders size={17} />
-              <span className="hidden sm:inline">{t.nav.filters}</span>
-              {filterCount > 0 && <span className="text-amber tabular-nums">{filterCount}</span>}
-            </button>
-          </div>
-        </header>
-
-        <div className="relative mx-auto flex min-h-0 w-full max-w-[440px] flex-1 flex-col px-3 sm:px-4">
-          <motion.div
-            className="relative min-h-0 flex-1 lg:max-h-[760px]"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-          >
-            {top ? (
-              <>
-                {next && <BackCard key={`back-${next.id}`} profile={next} compat={compat(next.id)} progress={progress} />}
-                <SwipeCard
-                  key={top.id}
+    <div className="relative flex min-h-0 flex-1 overflow-hidden">
+      {top ? (
+        <>
+          {/* Next dossier waits underneath; the top one slides off to reveal it. Keys keep the element (and its images) when it is promoted. */}
+          {[next, top]
+            .filter((p): p is Profile => Boolean(p))
+            .map((p) =>
+              p.id === top.id ? (
+                <SwipeDossier
+                  key={p.id}
                   ref={topRef}
-                  profile={top}
-                  compat={topCompat}
+                  profile={p}
                   progress={progress}
-                  onMore={() => setDetailId(top.id)}
-                  onSwiped={(a) => onSwiped(top.id, a)}
+                  onDecided={(a) => onDecided(p.id, a)}
                 />
-              </>
-            ) : (
-              <EmptyDeck
-                hasFilters={filterCount > 0}
-                hasPasses={swipes.some((s) => s.action === "pass")}
-                onResetFilters={() => setFilters(DEFAULT_FILTERS)}
-                onRevisit={() => resetSwipes("passes")}
-              />
+              ) : (
+                <UnderDossier key={p.id} profile={p} progress={progress} />
+              ),
             )}
-          </motion.div>
-
-          {/* Action bar: one frosted control, four tactile buttons */}
-          <div className={cn("flex shrink-0 justify-center py-3.5 lg:py-6", !top && "invisible")}>
-            <div className="glass flex items-center gap-1.5 rounded-full p-1.5">
-              <ActionButton label={t.actions.pass} hint="←" onClick={() => topRef.current?.swipe("pass")} size="lg">
-                <IconX size={24} weight="regular" className="text-paper/85" />
-              </ActionButton>
-              <ActionButton label={t.actions.super} hint="↑" onClick={() => topRef.current?.swipe("super")}>
-                <IconTicket size={20} weight="regular" className="text-amber/90" />
-              </ActionButton>
-              <ActionButton label={t.actions.like} hint="→" onClick={() => topRef.current?.swipe("like")} size="lg" emphasis>
-                <IconHeart size={25} weight="fill" className="text-amber" />
-              </ActionButton>
-              <ActionButton label={t.actions.info} hint="Space" onClick={() => top && setDetailId(top.id)}>
-                <IconInfo size={21} className="text-paper/70" />
-              </ActionButton>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Desktop: why this card */}
-      <aside className="hidden w-[360px] shrink-0 flex-col overflow-y-auto border-l border-line px-8 py-9 xl:flex xl:w-[400px]">
-        <AnimatePresence mode="popLayout" initial={false}>
-          {top && topCompat ? (
-            <motion.div
-              key={top.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, transition: { duration: 0.12 } }}
-              transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
-              className="flex flex-col"
-            >
-              <p className="kicker">{t.deck.sidebarTitle}</p>
-              <div className="mt-3 flex items-end justify-between gap-3">
-                <h2 className="font-serif text-[2.1rem] leading-none">{top.displayName.split(" ")[0]}</h2>
-                <MatchPill score={topCompat.score} size="sm" />
-              </div>
-              <h3 className="mt-8 mb-4 text-[13px] font-medium text-paper">{t.detail.why}</h3>
-              <HighlightList compat={topCompat} limit={5} />
-              <div className="hairline-t mt-8 pt-7">
-                <h3 className="mb-4 text-[13px] font-medium text-paper">{t.detail.breakdown}</h3>
-                <BreakdownBars compat={topCompat} />
-              </div>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-        <p className="mt-auto pt-10 text-[12px] leading-relaxed text-dim">{t.shortcuts.hint}</p>
-      </aside>
+          <ActionBar
+            onPass={() => topRef.current?.decide("pass")}
+            onSuper={() => topRef.current?.decide("super")}
+            onDossier={() => setDetailId(top.id)}
+            onLike={() => topRef.current?.decide("like")}
+          />
+        </>
+      ) : (
+        <EmptyDeck
+          hasFilters={activeFilterCount(filters) > 0}
+          hasPasses={swipes.some((s) => s.action === "pass")}
+          onResetFilters={() => setFilters(DEFAULT_FILTERS)}
+          onRevisit={() => resetSwipes("passes")}
+        />
+      )}
 
       <FilterSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} />
       <Sheet open={Boolean(detailProfile)} onClose={() => setDetailId(null)} wide bleed label={detailProfile?.displayName}>
@@ -193,60 +121,205 @@ export function DiscoverView() {
   );
 }
 
-function ActionButton({
-  label,
-  hint,
-  onClick,
-  children,
-  size = "md",
-  emphasis = false,
-}: {
-  label: string;
-  hint: string;
-  onClick: () => void;
-  children: ReactNode;
-  size?: "md" | "lg";
-  emphasis?: boolean;
-}) {
+// ---------------------------------------------------------------------------
+// The draggable dossier
+
+/**
+ * Track phase: the dossier follows the pointer 1:1 on the horizontal axis
+ * (vertical stays native scroll on touch). Release: a spring seeded with the
+ * release velocity flings it off, or snaps it home fast. No tilt: it is a
+ * document sliding off the desk, not a playing card.
+ */
+const SwipeDossier = forwardRef<DossierHandle, { profile: Profile; progress: MotionValue<number>; onDecided: (a: SwipeAction) => void }>(function SwipeDossier(
+  { profile, progress, onDecided },
+  ref,
+) {
+  const { t } = useI18n();
+  const { compat } = useStore();
+  const reduce = useReducedMotion();
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const opacity = useMotionValue(1);
+  const superStamp = useMotionValue(0);
+  const likeOpacity = useTransform(x, [24, DISTANCE], [0, 1]);
+  const passOpacity = useTransform(x, [-DISTANCE, -24], [1, 0]);
+  const leaving = useRef(false);
+
+  const decide = (action: SwipeAction, velocity = 0) => {
+    if (leaving.current) return;
+    leaving.current = true;
+    progress.set(1);
+    const done = () => onDecided(action);
+    if (reduce) {
+      animate(opacity, 0, { duration: 0.15 }).then(done);
+      return;
+    }
+    if (action === "super") {
+      superStamp.set(1);
+      animate(y, -48, { duration: 0.28, ease: EASE_OUT });
+      animate(opacity, 0, { duration: 0.28, ease: EASE_OUT }).then(done);
+      return;
+    }
+    const dir = action === "like" ? 1 : -1;
+    const target = dir * (window.innerWidth + 160);
+    // A button press applies no force: ease-out, no bounce. A fling keeps its momentum.
+    const motionCfg = velocity
+      ? { type: "spring" as const, stiffness: 260, damping: 36, velocity, restDelta: 40, restSpeed: 400 }
+      : { duration: 0.34, ease: EASE_OUT };
+    animate(x, target, motionCfg).then(done);
+  };
+
+  useImperativeHandle(ref, () => ({ decide: (a) => decide(a) }));
+
+  const onDragEnd = (_: unknown, info: PanInfo) => {
+    const { offset, velocity } = info;
+    if (offset.x > DISTANCE || velocity.x > VELOCITY) return decide("like", velocity.x);
+    if (offset.x < -DISTANCE || velocity.x < -VELOCITY) return decide("pass", velocity.x);
+    animate(x, 0, { type: "spring", stiffness: 560, damping: 38, velocity: velocity.x });
+    animate(progress, 0, { type: "spring", stiffness: 560, damping: 40 });
+  };
+
+  return (
+    <motion.div
+      className="absolute inset-0 z-[2] cursor-grab touch-pan-y select-none active:cursor-grabbing"
+      style={{ x, y, opacity }}
+      drag="x"
+      dragDirectionLock
+      dragMomentum={false}
+      dragElastic={1}
+      onDrag={(_, info) => progress.set(Math.min(1, Math.abs(info.offset.x) / 220))}
+      onDragEnd={onDragEnd}
+      aria-roledescription={t.actions.cardRole}
+      aria-label={`${profile.displayName}, ${profile.age}, ${profile.city}`}
+    >
+      <Dossier
+        profile={profile}
+        compat={compat(profile.id)}
+        preload
+        stamps={
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+            <motion.span style={{ opacity: likeOpacity }} className="display absolute top-5 left-5 bg-cobalt px-4 py-2 text-[2.2rem] text-white">
+              {t.stamps.like} →
+            </motion.span>
+            <motion.span style={{ opacity: passOpacity }} className="display absolute top-5 right-5 border-2 border-paper bg-ink px-4 py-2 text-[2.2rem] text-paper">
+              ← {t.stamps.pass}
+            </motion.span>
+            <motion.span style={{ opacity: superStamp }} className="display absolute top-5 left-5 bg-cobalt px-4 py-2 text-[2.2rem] text-white">
+              ↑ {t.stamps.super}
+            </motion.span>
+          </div>
+        }
+      />
+    </motion.div>
+  );
+});
+
+/** The next dossier, underneath: visible only where the top one has moved away, dimmed until it takes over. */
+function UnderDossier({ profile, progress }: { profile: Profile; progress: MotionValue<number> }) {
+  const { compat } = useStore();
+  const dim = useTransform(progress, [0, 1], [0.6, 0]);
+  return (
+    <div className="pointer-events-none absolute inset-0 z-[1]" aria-hidden>
+      {/* Preloaded on purpose: when the top dossier leaves, this one is already decoded. */}
+      <Dossier profile={profile} compat={compat(profile.id)} preload />
+      <motion.div className="absolute inset-0 bg-ink" style={{ opacity: dim }} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Action bar: four architectural cells, fixed under the person column
+
+function ActionBar({ onPass, onSuper, onDossier, onLike }: { onPass: () => void; onSuper: () => void; onDossier: () => void; onLike: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="absolute inset-x-0 bottom-0 z-10 grid h-16 grid-cols-4 border-t border-line bg-ink lg:right-1/2 lg:h-24 lg:border-r">
+      <Cell label={t.actions.pass} hint="←" onClick={onPass}>
+        <span aria-hidden>←</span> {t.discover.pass}
+      </Cell>
+      <Cell label={t.actions.super} hint="↑" onClick={onSuper}>
+        <span aria-hidden>↑</span> <span className="hidden sm:inline">{t.discover.doubleFeatureA}</span>
+        <span className="sm:hidden">{t.discover.doubleFeatureShort}</span>
+        <span className="hidden sm:inline">
+          <br />
+          {t.discover.doubleFeatureB}
+        </span>
+      </Cell>
+      <Cell label={t.actions.info} hint="Space" onClick={onDossier}>
+        <span className="hidden sm:inline">
+          {t.discover.fullA}
+          <br />
+          {t.discover.fullB}
+        </span>
+        <span className="sm:hidden">{t.discover.fullShort}</span>
+      </Cell>
+      <Cell label={t.actions.like} hint="→" onClick={onLike} primary>
+        {t.discover.like} <span aria-hidden>→</span>
+      </Cell>
+    </div>
+  );
+}
+
+function Cell({ label, hint, onClick, children, primary = false }: { label: string; hint: string; onClick: () => void; children: ReactNode; primary?: boolean }) {
   return (
     <button
       type="button"
+      onClick={onClick}
       aria-label={label}
       title={`${label} (${hint})`}
-      onClick={onClick}
       className={cn(
-        "press grid place-items-center rounded-full border border-white/[0.07] shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
-        "hover:border-white/[0.12] hover:bg-white/[0.07]",
-        size === "lg" ? "h-14 w-14" : "h-12 w-12",
-        emphasis ? "bg-amber/[0.12] hover:bg-amber/[0.18]" : "bg-white/[0.035]",
+        "cell-btn group flex items-center justify-center gap-1.5 border-l border-line first:border-l-0 lg:gap-3",
+        primary ? "border-cobalt bg-cobalt text-white hover:bg-cobalt-hover" : "text-paper hover:bg-card",
       )}
     >
-      {children}
+      <span className="flex items-center gap-1.5 lg:gap-3">
+        <Bracket side="left" primary={primary} />
+        <span
+          className={cn(
+            "text-center leading-[1.1] uppercase",
+            primary ? "display text-[1.35rem] whitespace-nowrap lg:text-[2.3rem]" : "font-mono text-[11px] tracking-[0.04em] lg:text-[17px]",
+          )}
+        >
+          {children}
+        </span>
+        <Bracket side="right" primary={primary} />
+      </span>
     </button>
   );
 }
+
+/** The tall, thin bracket glyphs of the action cells. */
+function Bracket({ side, primary }: { side: "left" | "right"; primary: boolean }) {
+  return (
+    <span aria-hidden className={cn("hidden font-mono leading-none font-extralight lg:inline", primary ? "text-[3.2rem]" : "text-[3.1rem] text-paper/90")}>
+      {side === "left" ? "[" : "]"}
+    </span>
+  );
+}
+
+// ---------------------------------------------------------------------------
 
 function EmptyDeck({ hasFilters, hasPasses, onResetFilters, onRevisit }: { hasFilters: boolean; hasPasses: boolean; onResetFilters: () => void; onRevisit: () => void }) {
   const { t } = useI18n();
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.98 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
-      className="absolute inset-0 flex flex-col items-center justify-center rounded-[1.75rem] bg-card/60 px-8 text-center"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.25 }}
+      className="flex flex-1 flex-col items-start justify-end gap-6 p-5 lg:p-10"
     >
-      <p className="font-serif text-[1.1rem] text-mist italic">Fin.</p>
-      <h2 className="mt-3 font-serif text-[2.6rem] leading-none">{t.deck.emptyTitle}</h2>
-      <p className="mt-4 max-w-xs text-[14px] leading-relaxed text-mist">{t.deck.emptyBody}</p>
-      <div className="mt-8 flex flex-col gap-2.5">
+      <p className="mono">00 / {t.deck.queueEmpty}</p>
+      <h2 className="display text-[5rem] text-paper lg:text-[9rem]">{t.deck.emptyTitle}</h2>
+      <p className="max-w-md text-[16px] leading-relaxed text-mist">{t.deck.emptyBody}</p>
+      <div className="flex flex-wrap gap-3">
         {hasFilters && (
-          <Button variant="primary" onClick={onResetFilters}>
-            <IconSliders size={16} /> {t.deck.resetFilters}
+          <Button variant="accent" size="lg" onClick={onResetFilters}>
+            {t.deck.resetFilters}
           </Button>
         )}
         {hasPasses && (
-          <Button variant="ghost" onClick={onRevisit}>
-            <IconRefresh size={16} /> {t.deck.revisitPasses}
+          <Button variant="ghost" size="lg" onClick={onRevisit}>
+            {t.deck.revisitPasses}
           </Button>
         )}
       </div>

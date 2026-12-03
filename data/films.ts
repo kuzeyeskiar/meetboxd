@@ -116,6 +116,51 @@ const ROWS: Row[] = [
   ["stop-making-sense", "Stop Making Sense", 1984, "Jonathan Demme", ["documentary", "musical"], 88, "USA", "tt0088178", 8.6, "MV5BOTY2Y2EzMTctYTZiMC00YzEzLWIwMDItODQyYWUyY2U2MTk4XkEyXkFqcGc@._V1_.jpg"],
 ];
 
+/**
+ * 16:9 frames from each film's official trailer (IMDb video thumbnails,
+ * 1920×1080 on the same CDN), hand-picked to be clean scene frames: no title
+ * cards, promo graphics or burned-in subtitles. Used for the NOW SCREENING
+ * strip and other widescreen slots.
+ */
+const STILLS: Record<string, string> = {
+  "in-the-mood-for-love": "MV5BNGIyMGQ4NjMtNDQ5My00ZGIyLWExMjAtODY2OGQzNmIwYzk3XkEyXkFqcGdeQVRoaXJkUGFydHlJbmdlc3Rpb25Xb3JrZmxvdw@@._V1_.jpg",
+  "chungking-express": "MV5BYzAwMGQ4YmQtMWVlMy00ZjE4LTllYzAtMDI5MDg2YTI4ZGUzXkEyXkFqcGdeQWFsZWxvZw@@._V1_.jpg",
+  "mirror": "MV5BNjA1NmM4NTMtYWFmMC00OTQ5LTkzZjItMzVkMTcwZmI1MDQ2XkEyXkFqcGdeQWxiaWFtb250._V1_.jpg",
+  "persona": "MV5BZTIxNjBiZGYtNWE4MC00MThhLWE1ZGItMDIyMzA2MTYxNzM1XkEyXkFqcGdeQTNwaW5nZXN0._V1_.jpg",
+  "portrait-of-a-lady-on-fire": "MV5BNzlhZDg4YjUtMGMxMS00YzgzLWE4ZWMtNmUwYjc5NzlmYTA4XkEyXkFqcGdeQXRyYW5zY29kZS13b3JrZmxvdw@@._V1_.jpg",
+  "beau-travail": "MV5BMWE4ZDgxZDQtMTU4MC00ZDg0LWFhZDgtMDc1YTg1OTU1MWI4XkEyXkFqcGdeQXRyYW5zY29kZS13b3JrZmxvdw@@._V1_.jpg",
+  "jeanne-dielman": "MV5BODc3ZGI4ODItM2VmZC00NzllLWE4NmYtMDBjYzM4MjI5NjJjXkEyXkFqcGdeQVRoaXJkUGFydHlJbmdlc3Rpb25Xb3JrZmxvdw@@._V1_.jpg",
+  "cleo-from-5-to-7": "MV5BZDlhYTJmYTItYTQ3OC00MTkwLThhYjMtNWMyZmYzZjM1MzFmXkEyXkFqcGdeQXRodW1ibmFpbC1pbml0aWFsaXplcg@@._V1_.jpg",
+  "sunset-boulevard": "MV5BMWJmYTM4M2EtZGU3YS00YWM2LTkyNTktYTg3MDhkMDVhMjQ2XkEyXkFqcGdeQWRpZWdtb25n._V1_.jpg",
+  "casablanca": "MV5BMjM1NTU0ZmMtNzJkOC00M2RkLWI1NzEtMzllZTVhMmNkYmJiXkEyXkFqcGdeQTNwaW5nZXN0._V1_.jpg",
+  "2001-a-space-odyssey": "MV5BMTQ1Njc3ODU0Ml5BMl5BanBnXkFtZTgwNDU2MDMyMzE@._V1_.jpg",
+  "the-shining": "MV5BN2NmM2ZlMmMtN2Q0MS00N2FkLWE4NzUtMzljNTIyNGJjNmE0XkEyXkFqcGdeQTNwaW5nZXN0._V1_.jpg",
+  "alien": "MV5BMTc4OTYzNjc2MV5BMl5BanBnXkFtZTgwNDA2MzIzMzE@._V1_.jpg",
+  "arrival": "MV5BNzA4Mzg5OTY5Nl5BMl5BanBnXkFtZTgwMDk4ODg0MDI@._V1_.jpg",
+  "annihilation": "MV5BY2UwZGVmM2QtMWRjYi00MjI3LWE1ZmItMmYzYmQxYzNhNWFlXkEyXkFqcGdeQXVyNjMwMzc3MjE@._V1_.jpg",
+  "the-matrix": "MV5BNDQ4NTRmN2ItYjgzMS00MzY3LWEwNmYtYmE2ODllZDdhNGI1XkEyXkFqcGdeQXdvbmtpbQ@@._V1_.jpg",
+  "ghost-in-the-shell": "MV5BM2NlNGNiZmItODFjNS00ZWIyLThiOTQtZDY5M2I1NzRiZDkxXkEyXkFqcGdeQWxiaWFtb250._V1_.jpg",
+  "akira": "MV5BNWJkYjdkMmYtOGE5MC00NDM0LWEwMmMtNmUzNTQ1MTU0ZjZjXkEyXkFqcGdeQXRyYW5zY29kZS13b3JrZmxvdw@@._V1_.jpg",
+  "perfect-blue": "MV5BZjViYzQxODktZjQ2MS00MmI1LTllZDItNmVlZTI3MjUyMDdhXkEyXkFqcGdeQXNvbG5vbXM@._V1_.jpg",
+  "your-name": "MV5BMTQ2YWY1MzgtOTIyNi00YTE0LTkyNGYtOWUzYzM1ZDFkM2M2XkEyXkFqcGdeQXRyYW5zY29kZS13b3JrZmxvdw@@._V1_.jpg",
+  "seven-samurai": "MV5BYTA0ZjczYTctNDUwYi00MmM5LWE4YjAtODI5NWRiMzFhNjFhXkEyXkFqcGdeQXRyYW5zY29kZS13b3JrZmxvdw@@._V1_.jpg",
+  "parasite": "MV5BZmYxYmQ4NDUtMjVhNi00YmU3LWFiMWQtZjE4ZDQ2YmE0ZDcyXkEyXkFqcGdeQXRzdGFzaWVr._V1_.jpg",
+  "memories-of-murder": "MV5BY2I2OTc3MTMtMmM1MC00YzZiLWE5ODktYmI1NGM4ZGRjZDJmXkEyXkFqcGdeQXRyYW5zY29kZS13b3JrZmxvdw@@._V1_.jpg",
+  "oldboy": "MV5BODc0ZmZlZTYtNTNjMS00ZGQyLThkNGYtMWFiMjhhZDlmOGJhXkEyXkFqcGdeQWthc2hpa2F4._V1_.jpg",
+  "a-brighter-summer-day": "MV5BNDZhNjdjOGMtNzgzZC00Y2RmLWE1MTctYmJjZmZmMzgwZTE4XkEyXkFqcGdeQXRyYW5zY29kZS13b3JrZmxvdw@@._V1_.jpg",
+  "hereditary": "MV5BNDczMzExY2ItNmM2OC00MjFlLThlNWYtYWFhYjdlYzk1YTJkXkEyXkFqcGdeQXRodW1ibmFpbC1pbml0aWFsaXplcg@@._V1_.jpg",
+  "midsommar": "MV5BNzgxZmVmNjctOWFhMy00ZjIwLTk0MTgtYzYwM2E5YzdhMTA4XkEyXkFqcGdeQW1yb3NzZXI@._V1_.jpg",
+  "the-witch": "MV5BMzIxMjYxNDA2OV5BMl5BanBnXkFtZTgwODYyMzk2NzE@._V1_.jpg",
+  "the-thing": "MV5BYTEzYTg0NjItODVkZS00ZGM1LTkzMDYtMjEwMTMyNDFkNjk0XkEyXkFqcGdeQWFsZWxvZw@@._V1_.jpg",
+  "moonlight": "MV5BMTgwMjUxNDI1M15BMl5BanBnXkFtZTgwNzYyMDA3OTE@._V1_.jpg",
+  "everything-everywhere-all-at-once": "MV5BZjM0MDFmZDctNmFjMi00MzM2LWJlYmItMzk2MTJlZDI1ZGRkXkEyXkFqcGdeQXZ3ZXNsZXk@._V1_.jpg",
+  "past-lives": "MV5BYzY5OWI4YmYtM2JiMy00MmEzLThhYTYtZjI0NzQ4NDg3NmYzXkEyXkFqcGdeQVRoaXJkUGFydHlJbmdlc3Rpb25Xb3JrZmxvdw@@._V1_.jpg",
+  "aftersun": "MV5BYjYwNDNjNGItZWQyYi00ZDZmLWExNWUtNTZjOWZhZWZhYjlhXkEyXkFqcGdeQWRpZWdtb25n._V1_.jpg",
+  "uncut-gems": "MV5BYzQ3NzdkNjYtMTI2NC00MWIxLTgyMDQtZDIxYWU4MmVlODZmXkEyXkFqcGdeQVRoaXJkUGFydHlJbmdlc3Rpb25Xb3JrZmxvdw@@._V1_.jpg",
+  "the-green-knight": "MV5BNTc4MDc3YzAtYTY1MC00MDExLTlhM2MtMWQ0ZDJhNjlmYWFmXkEyXkFqcGdeQWRvb2xpbmhk._V1_.jpg",
+  "stop-making-sense": "MV5BYTdmNzZhNjAtM2IyNy00MjgxLWIwM2MtYmIxNDQzMWRhMGRkXkEyXkFqcGdeQXRyYW5zY29kZS13b3JrZmxvdw@@._V1_.jpg",
+};
+
 export const FILMS: Film[] = ROWS.map(([id, title, year, director, genres, runtime, country, imdbId, imdbRating, poster]) => ({
   id,
   title,
@@ -127,6 +172,7 @@ export const FILMS: Film[] = ROWS.map(([id, title, year, director, genres, runti
   imdbId,
   imdbRating,
   posterUrl: AMAZON + poster,
+  ...(STILLS[id] ? { still: AMAZON + STILLS[id] } : {}),
 }));
 
 const BY_ID = new Map(FILMS.map((f) => [f.id, f]));

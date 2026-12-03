@@ -49,9 +49,9 @@ export function StarInput({ value, onChange, label }: { value: number; onChange:
               onClick={(e) => onChange(valueFromEvent(e, i))}
               className="relative h-9 w-8 text-[28px] leading-none"
             >
-              <span className="absolute inset-0 flex items-center justify-center text-white/12">★</span>
+              <span className="absolute inset-0 flex items-center justify-center text-line-strong">★</span>
               <span
-                className={cn("absolute inset-0 flex items-center justify-center overflow-hidden text-amber transition-[clip-path] duration-150")}
+                className={cn("absolute inset-0 flex items-center justify-center overflow-hidden text-paper transition-[clip-path] duration-150")}
                 style={{ clipPath: `inset(0 ${100 - fill * 100}% 0 0)` }}
               >
                 ★
@@ -60,7 +60,7 @@ export function StarInput({ value, onChange, label }: { value: number; onChange:
           );
         })}
       </div>
-      <span className="min-w-10 text-sm font-semibold tabular-nums text-mist">{value ? value.toFixed(1) : "–"}</span>
+      <span className="min-w-10 font-mono text-[13px] tabular-nums text-mist">{value ? value.toFixed(1) : "–"}</span>
     </div>
   );
 }

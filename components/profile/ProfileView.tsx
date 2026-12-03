@@ -10,9 +10,10 @@ import { ProfileCard } from "../discover/ProfileCard";
 import { ProfileDetail } from "../discover/ProfileDetail";
 import { Disclaimer } from "../layout/Footer";
 import { LanguageToggle } from "../layout/LanguageToggle";
-import { IconExternal, IconRefresh, IconTrash } from "../ui/Icons";
 import { Sheet } from "../ui/Sheet";
-import { Button, buttonClass } from "../ui/primitives";
+import { Button, buttonClass, Mono } from "../ui/primitives";
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
 
 export function ProfileView() {
   const { t } = useI18n();
@@ -42,50 +43,50 @@ export function ProfileView() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <header className="flex h-14 items-center justify-between px-5 lg:h-20 lg:px-10">
-        <h1 className="font-serif text-[1.75rem] leading-none lg:text-[2.25rem]">{t.profile.title}</h1>
-        <LanguageToggle className="lg:hidden" />
-      </header>
-
-      <div className="mx-auto grid max-w-5xl gap-12 px-5 pb-14 lg:grid-cols-[400px_1fr] lg:gap-16 lg:px-10">
-        <div>
-          <p className="mb-3 text-[13px] text-mist">{t.profile.preview}</p>
-          <div className="h-[640px]">
+      <div className="grid lg:min-h-full lg:grid-cols-[440px_1fr]">
+        {/* Your dossier */}
+        <div className="border-b border-line p-4 sm:p-5 lg:border-r lg:border-b-0">
+          <Mono className="mb-3">01 / {t.profile.preview}</Mono>
+          <div className="h-[660px]">
             <ProfileCard profile={profile} onMore={() => setDetail(true)} preload />
           </div>
         </div>
 
-        <div className="flex flex-col gap-10 lg:pt-8">
-          <dl className="grid grid-cols-3">
+        <div className="flex flex-col">
+          <header className="border-b border-line px-4 py-5 sm:px-5">
+            <h1 className="display text-[3.4rem] text-paper lg:text-[4.6rem]">{t.profile.title}</h1>
+          </header>
+
+          <dl className="grid grid-cols-3 border-b border-line">
             {stats.map((s, i) => (
-              <div key={s.label} className={i > 0 ? "border-l border-line pl-5" : ""}>
-                <dd className="font-serif text-[2.8rem] leading-none tabular-nums">{s.value}</dd>
-                <dt className="mt-2 text-[13px] leading-tight text-mist">{s.label}</dt>
+              <div key={s.label} className={i > 0 ? "border-l border-line px-4 py-4 sm:px-5" : "px-4 py-4 sm:px-5"}>
+                <dd className="display text-[3.6rem] text-paper tabular-nums">{pad2(s.value)}</dd>
+                <dt className="mono mt-2 text-[11px]">{s.label}</dt>
               </div>
             ))}
           </dl>
 
-          <div className="flex flex-wrap gap-3">
-            <Link href="/onboarding" className={buttonClass("primary")}>
+          <div className="flex flex-wrap gap-3 border-b border-line px-4 py-4 sm:px-5">
+            <Link href="/onboarding" className={buttonClass("primary", "lg")}>
               {t.profile.edit}
             </Link>
             {profile.letterboxd && (
-              <a href={`https://letterboxd.com/${encodeURIComponent(profile.letterboxd)}/`} target="_blank" rel="noopener noreferrer" className={buttonClass("ghost")}>
-                letterboxd.com/{profile.letterboxd} <IconExternal size={15} />
+              <a href={`https://letterboxd.com/${encodeURIComponent(profile.letterboxd)}/`} target="_blank" rel="noopener noreferrer" className={buttonClass("ghost", "lg")}>
+                letterboxd.com/{profile.letterboxd} ↗
               </a>
             )}
           </div>
 
           <section className="flex flex-col">
-            <Row title={t.nav.language}>
+            <Row index="02" title={t.nav.language}>
               <LanguageToggle />
             </Row>
-            <Row title={t.profile.filmData} body={provider === "tmdb" ? t.profile.filmDataTmdb : provider === "imdb" ? t.profile.filmDataImdb : t.profile.filmDataOffline} />
-            <Row title={t.profile.backend} body={backend === "supabase" ? t.profile.backendSupabase : t.profile.backendLocal} />
-            <Row title={t.profile.resetSwipes} body={t.profile.resetSwipesBody}>
+            <Row index="03" title={t.profile.filmData} body={provider === "tmdb" ? t.profile.filmDataTmdb : provider === "imdb" ? t.profile.filmDataImdb : t.profile.filmDataOffline} />
+            <Row index="04" title={t.profile.backend} body={backend === "supabase" ? t.profile.backendSupabase : t.profile.backendLocal} />
+            <Row index="05" title={t.profile.resetSwipes} body={t.profile.resetSwipesBody}>
               <Button
                 size="sm"
-                variant={confirm === "reset" ? "accent" : "subtle"}
+                variant={confirm === "reset" ? "accent" : "ghost"}
                 onClick={async () => {
                   if (confirm !== "reset") return setConfirm("reset");
                   await resetSwipes("all");
@@ -93,10 +94,10 @@ export function ProfileView() {
                   setResetDone(true);
                 }}
               >
-                <IconRefresh size={15} /> {resetDone ? t.profile.done : confirm === "reset" ? t.profile.confirm : t.common.reset}
+                {resetDone ? t.profile.done : confirm === "reset" ? t.profile.confirm : t.common.reset}
               </Button>
             </Row>
-            <Row title={t.profile.deleteAll} body={t.profile.deleteAllBody}>
+            <Row index="06" title={t.profile.deleteAll} body={t.profile.deleteAllBody}>
               <Button
                 size="sm"
                 variant="danger"
@@ -106,12 +107,12 @@ export function ProfileView() {
                   router.replace("/");
                 }}
               >
-                <IconTrash size={15} /> {confirm === "delete" ? t.profile.confirm : t.profile.deleteAll}
+                {confirm === "delete" ? t.profile.confirm : t.profile.deleteAll}
               </Button>
             </Row>
           </section>
 
-          <Disclaimer withSources />
+          <Disclaimer className="mt-auto border-t border-line px-4 py-5 sm:px-5" withSources />
         </div>
       </div>
 
@@ -122,12 +123,15 @@ export function ProfileView() {
   );
 }
 
-function Row({ title, body, children }: { title: string; body?: string; children?: ReactNode }) {
+function Row({ index, title, body, children }: { index: string; title: string; body?: string; children?: ReactNode }) {
   return (
-    <div className="hairline-t flex items-center justify-between gap-4 py-4 first:border-t-0">
+    <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-4 sm:px-5">
       <div className="min-w-0">
-        <div className="text-[14.5px] text-paper">{title}</div>
-        {body && <div className="mt-0.5 text-[13px] leading-snug text-mist">{body}</div>}
+        <div className="font-mono text-[12px] tracking-[0.06em] text-paper uppercase">
+          <span className="text-mist">{index} / </span>
+          {title}
+        </div>
+        {body && <div className="mt-1 text-[13.5px] leading-snug text-mist">{body}</div>}
       </div>
       {children && <div className="shrink-0">{children}</div>}
     </div>

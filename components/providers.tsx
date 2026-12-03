@@ -2,6 +2,7 @@
 
 import { MotionConfig } from "framer-motion";
 import type { ReactNode } from "react";
+import { ChromeProvider } from "@/lib/chrome";
 import { I18nProvider } from "@/lib/i18n";
 import { StoreProvider } from "@/lib/store";
 
@@ -15,9 +16,11 @@ import { StoreProvider } from "@/lib/store";
  */
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <MotionConfig reducedMotion="user" transition={{ type: "spring", duration: 0.45, bounce: 0 }}>
+    <MotionConfig reducedMotion="user" transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}>
       <I18nProvider>
-        <StoreProvider>{children}</StoreProvider>
+        <StoreProvider>
+          <ChromeProvider>{children}</ChromeProvider>
+        </StoreProvider>
       </I18nProvider>
     </MotionConfig>
   );

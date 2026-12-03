@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { portraitLoader } from "@/lib/images";
 import { searchCatalogDirectors, searchDirectors, type DirectorResult } from "@/lib/tmdb";
 import { cn, normalize, uniqueBy } from "@/lib/utils";
-import { IconPlus, IconX } from "../ui/Icons";
+
 
 /**
  * Up to three directors. Type any name: it searches IMDb (or TMDB) live and
@@ -62,23 +62,23 @@ export function DirectorPicker({ value, onChange, hints = [], max = 3 }: { value
       {/* Chosen */}
       <ol className="flex min-h-12 flex-wrap gap-2">
         {value.map((d, i) => (
-          <li key={d} className="inline-flex h-12 items-center gap-2.5 rounded-full border border-amber/35 bg-amber/[0.07] pr-1.5 pl-1.5">
-            <DirectorFace name={d} size={36} />
-            <span className="text-[11px] text-amber tabular-nums">{i + 1}</span>
-            <span className="font-serif text-[1.1rem] text-paper italic">{d}</span>
+          <li key={d} className="inline-flex h-12 items-center gap-2.5 border border-cobalt bg-cobalt pr-1 pl-1 text-white">
+            <DirectorFace name={d} size={40} />
+            <span className="font-mono text-[11px] tabular-nums opacity-80">{String(i + 1).padStart(2, "0")}</span>
+            <span className="font-mono text-[12px] tracking-[0.04em] uppercase">{d}</span>
             <button
               type="button"
               aria-label={`${t.onboarding.remove} ${d}`}
               onClick={() => onChange(value.filter((x) => x !== d))}
-              className="press hit grid h-9 w-9 place-items-center rounded-full text-mist hover:bg-white/[0.08] hover:text-paper"
+              className="press hit grid h-9 w-9 place-items-center font-mono text-[14px] text-white/80 hover:bg-cobalt-hover hover:text-white"
             >
-              <IconX size={14} />
+              ×
             </button>
           </li>
         ))}
         {Array.from({ length: Math.max(0, max - value.length) }).map((_, i) => (
-          <li key={`empty-${i}`} className="inline-flex h-12 w-28 items-center justify-center rounded-full border border-dashed border-line-strong text-[12px] text-dim tabular-nums">
-            {value.length + i + 1}
+          <li key={`empty-${i}`} className="inline-flex h-12 w-28 items-center justify-center border border-dashed border-line-strong font-mono text-[11px] text-dim tabular-nums">
+            {String(value.length + i + 1).padStart(2, "0")}
           </li>
         ))}
       </ol>
@@ -101,27 +101,27 @@ export function DirectorPicker({ value, onChange, hints = [], max = 3 }: { value
               autoComplete="off"
               spellCheck={false}
             />
-            {loading && <span className="absolute top-1/2 right-4 h-1.5 w-1.5 -translate-y-1/2 animate-pulse rounded-full bg-amber" aria-hidden />}
+            {loading && <span className="absolute top-1/2 right-4 h-2 w-2 -translate-y-1/2 animate-pulse bg-cobalt" aria-hidden />}
           </div>
 
           {typing ? (
-            <ul className="flex flex-col">
+            <ul className="flex flex-col border border-line">
               {results.map((d, i) => (
-                <li key={d.id} className={cn(i > 0 && "hairline-t")}>
-                  <button type="button" onClick={() => add(d.name)} className="press flex w-full items-center gap-3.5 rounded-xl px-1 py-2.5 text-left hover:bg-white/[0.03]">
+                <li key={d.id} className={cn(i > 0 && "border-t border-line")}>
+                  <button type="button" onClick={() => add(d.name)} className="cell-btn flex w-full items-center gap-3.5 px-3 py-2.5 text-left hover:bg-card">
                     <DirectorFace name={d.name} photo={d.photo} size={44} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] text-paper">{d.name}</span>
-                      <span className="block truncate text-[12.5px] text-mist">{[d.role, d.knownFor.slice(0, 2).join(", ")].filter(Boolean).join(" · ")}</span>
+                      <span className="block truncate font-mono text-[13px] tracking-[0.04em] text-paper uppercase">{d.name}</span>
+                      <span className="block truncate text-[13px] text-mist">{[d.role, d.knownFor.slice(0, 2).join(", ")].filter(Boolean).join(" · ")}</span>
                     </span>
-                    <IconPlus size={18} className="shrink-0 text-mist" />
+                    <span className="shrink-0 font-mono text-[18px] font-extralight text-mist">+</span>
                   </button>
                 </li>
               ))}
               {!results.some((d) => normalize(d.name) === normalize(query)) && (
-                <li className={cn(results.length > 0 && "hairline-t")}>
-                  <button type="button" onClick={() => add(query)} className="press flex w-full items-center gap-3 rounded-xl px-1 py-3 text-left text-[14px] text-mist hover:text-paper">
-                    <IconPlus size={18} /> {t.onboarding.addDirector(query.trim())}
+                <li className={cn(results.length > 0 && "border-t border-line")}>
+                  <button type="button" onClick={() => add(query)} className="cell-btn flex w-full items-center gap-3 px-3 py-3 text-left font-mono text-[12px] tracking-[0.04em] text-mist uppercase hover:bg-card hover:text-paper">
+                    <span>+ {t.onboarding.addDirector(query.trim())}</span>
                   </button>
                 </li>
               )}
@@ -133,7 +133,7 @@ export function DirectorPicker({ value, onChange, hints = [], max = 3 }: { value
                   key={d}
                   type="button"
                   onClick={() => add(d)}
-                  className="press inline-flex h-10 items-center gap-2 rounded-full border border-line pr-3.5 pl-1 text-[13px] text-mist hover:border-line-strong hover:text-paper"
+                  className="press inline-flex h-10 items-center gap-2 border border-line pr-3 pl-0 font-mono text-[11px] tracking-[0.04em] text-mist uppercase hover:border-line-strong hover:text-paper"
                 >
                   <DirectorFace name={d} size={32} />
                   {d}
@@ -152,8 +152,8 @@ function DirectorFace({ name, photo, size }: { name: string; photo?: string; siz
   const src = photo ?? directorProfile(name)?.photo;
   if (!src) return <span className="shrink-0" style={{ width: 4 }} aria-hidden />;
   return (
-    <span className="relative shrink-0 overflow-hidden rounded-full bg-card-2" style={{ width: size, height: size }}>
-      <Image src={src} alt="" loader={portraitLoader} fill sizes={`${size}px`} className="object-cover object-top" />
+    <span className="relative shrink-0 overflow-hidden bg-card-2" style={{ width: size, height: size }}>
+      <Image src={src} alt="" loader={portraitLoader} fill sizes={`${size}px`} className="object-cover object-top grayscale" />
     </span>
   );
 }

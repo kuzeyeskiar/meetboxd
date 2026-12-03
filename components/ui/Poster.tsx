@@ -8,39 +8,35 @@ import type { Film } from "@/lib/types";
 import { cn, filmKey } from "@/lib/utils";
 
 /**
- * Real 2:3 poster art (IMDb / TMDB CDNs, sized at the edge).
- * The box is sized before the image arrives, so nothing shifts; the art fades
- * in once decoded. If a film genuinely has no poster, or the CDN fails, a
- * quiet typographic slate (title + year) stands in. Never invented artwork.
+ * Real 2:3 poster art (IMDb / TMDB CDNs, sized at the edge), sharp corners,
+ * hairline edge. The box is sized before the image arrives, so nothing shifts.
+ * If a film genuinely has no poster (or the CDN fails), a typographic slate
+ * stands in. Never invented artwork.
  */
 export function Poster({
   film,
   className,
-  rounded = "rounded-md",
   sizes = "160px",
   preload = false,
-  shadow = true,
 }: {
   film: Film;
   className?: string;
-  rounded?: string;
-  /** Rendered width hint for the srcset, e.g. "(min-width: 640px) 120px, 22vw". */
+  /** Rendered width hint for the srcset, e.g. "(min-width: 1024px) 160px, 22vw". */
   sizes?: string;
   preload?: boolean;
+  /** @deprecated corners are always square */
+  rounded?: string;
+  /** @deprecated no shadows in this system */
   shadow?: boolean;
 }) {
   const url = usePosterUrl(film);
   const [state, setState] = useState<{ url: string | null; status: "loaded" | "failed" } | null>(null);
   const loaded = state?.url === url && state.status === "loaded";
   const failed = state?.url === url && state.status === "failed";
-  const showSlate = !url || failed;
 
   return (
-    <div
-      className={cn("relative aspect-[2/3] shrink-0 self-start overflow-hidden bg-card-2", rounded, className)}
-      style={shadow ? { boxShadow: "var(--shadow-poster)" } : undefined}
-    >
-      {showSlate ? (
+    <div className={cn("relative aspect-[2/3] shrink-0 self-start overflow-hidden bg-card-2", className)}>
+      {!url || failed ? (
         <PosterSlate film={film} />
       ) : (
         <Image
@@ -58,21 +54,43 @@ export function Poster({
           className="img-fade object-cover"
         />
       )}
-      <span className="pointer-events-none absolute inset-0 rounded-[inherit] media-edge" aria-hidden />
+      <span className="pointer-events-none absolute inset-0 media-edge" aria-hidden />
     </div>
   );
 }
 
-/** Title card for a film without art: a slate, not a fake poster. */
+/** Title slate for a film without art. */
 function PosterSlate({ film }: { film: Film }) {
   return (
-    <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-b from-card-2 to-card p-[9%] [container-type:inline-size]" role="img" aria-label={`${film.title} (${film.year})`}>
-      <span className="font-serif leading-[0.95] text-paper/90" style={{ fontSize: "clamp(9px, 15cqw, 34px)" }}>
+    <div className="absolute inset-0 flex flex-col justify-end border border-line bg-card p-[9%] [container-type:inline-size]" role="img" aria-label={`${film.title} (${film.year})`}>
+      <span className="display text-paper/90" style={{ fontSize: "clamp(10px, 17cqw, 40px)" }}>
         {film.title}
       </span>
-      <span className="mt-[6%] tabular-nums text-mist" style={{ fontSize: "clamp(7px, 7.5cqw, 13px)" }}>
+      <span className="mt-[6%] font-mono text-mist tabular-nums" style={{ fontSize: "clamp(7px, 7cqw, 12px)" }}>
         {film.year || ""}
       </span>
+    </div>
+  );
+}
+
+/** 16:9 frame from the film's official trailer (catalog films that have one). */
+export function Still({ film, className, sizes = "320px" }: { film: Film; className?: string; sizes?: string }) {
+  const [loaded, setLoaded] = useState(false);
+  if (!film.still) return null;
+  return (
+    <div className={cn("relative aspect-video overflow-hidden bg-card-2", className)}>
+      <Image
+        src={film.still}
+        alt={`${film.title} (${film.year})`}
+        loader={posterLoader}
+        fill
+        sizes={sizes}
+        draggable={false}
+        data-loaded={loaded}
+        onLoad={() => setLoaded(true)}
+        className="img-fade object-cover"
+      />
+      <span className="pointer-events-none absolute inset-0 media-edge" aria-hidden />
     </div>
   );
 }

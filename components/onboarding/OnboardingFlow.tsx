@@ -14,12 +14,11 @@ import { cn, filmKey, lt, newId, uniqueBy } from "@/lib/utils";
 import { ProfileCard } from "../discover/ProfileCard";
 import { Disclaimer } from "../layout/Footer";
 import { LanguageToggle } from "../layout/LanguageToggle";
-import { IconArrowLeft, IconArrowRight, IconCamera, IconCheck, IconPlus, IconSpark, IconTicket, IconX } from "../ui/Icons";
 import { Portrait } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
 import { Sheet } from "../ui/Sheet";
 import { StarInput } from "../ui/StarInput";
-import { Button, Chip, FilmRating, Logo } from "../ui/primitives";
+import { Button, Chip, FilmRating, filmCaption, Logo, Mono } from "../ui/primitives";
 import { DirectorPicker } from "./DirectorPicker";
 import { FilmPicker } from "./FilmPicker";
 
@@ -212,52 +211,68 @@ export function OnboardingFlow() {
   );
 
   const titles = t.onboarding.steps[step];
+  const n = String(stepIndex + 1).padStart(2, "0");
 
   return (
-    <div className="relative z-10 min-h-dvh">
-      <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:h-20 sm:px-8">
-        <Link href="/" className="press rounded-lg">
-          <Logo />
+    <div className="relative min-h-dvh">
+      {/* Masthead */}
+      <header className="grid h-16 grid-cols-[auto_1fr_auto] items-center border-b border-line px-4 sm:h-[72px] sm:px-5">
+        <Link href="/" className="press">
+          <Logo className="text-[1.9rem] sm:text-[2.3rem]" />
         </Link>
+        <p className="mono justify-self-center">{editing ? t.onboarding.editTitle : t.onboarding.stepOf(stepIndex + 1, STEPS.length)}</p>
         <LanguageToggle />
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 sm:px-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
-        <div className="min-w-0">
-          {/* Progress: five reels */}
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-[13px] text-mist tabular-nums">{editing ? t.onboarding.editTitle : t.onboarding.stepOf(stepIndex + 1, STEPS.length)}</p>
+      {/* Reels */}
+      <nav className="grid grid-cols-5 border-b border-line" aria-label={t.onboarding.progress}>
+        {STEPS.map((s, i) => (
+          <button
+            key={s}
+            type="button"
+            disabled={i >= stepIndex}
+            onClick={() => go(i - stepIndex)}
+            aria-current={i === stepIndex ? "step" : undefined}
+            className={cn(
+              "cell-btn relative flex h-11 items-center justify-center border-l border-line px-2 font-mono text-[10px] tracking-[0.06em] uppercase first:border-l-0 sm:justify-start sm:px-4 sm:text-[11px]",
+              i <= stepIndex ? "text-paper" : "text-dim",
+              i < stepIndex && "hover:bg-card",
+            )}
+          >
+            <span className="tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+            <span className="ml-2 hidden truncate sm:inline">{t.onboarding.steps[s].short}</span>
+            {i <= stepIndex && <span className="absolute inset-x-0 bottom-0 h-1 bg-cobalt" aria-hidden />}
+          </button>
+        ))}
+      </nav>
+
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_440px]">
+        <div className="min-w-0 lg:border-r lg:border-line">
+          <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-5">
+            <Mono>
+              {n} / {titles.short}
+            </Mono>
             {!editing && stepIndex === 0 && (
-              <button type="button" onClick={useSample} className="press inline-flex items-center gap-1.5 rounded-full text-[13px] text-amber hover:text-paper">
-                <IconSpark size={15} /> {t.onboarding.useSample}
+              <button type="button" onClick={useSample} className="press font-mono text-[12px] tracking-[0.06em] text-paper uppercase underline-offset-4 hover:underline">
+                [ {t.onboarding.useSample} ]
               </button>
             )}
-          </div>
-          <div className="mt-3 flex gap-1.5" aria-hidden>
-            {STEPS.map((s, i) => (
-              <span key={s} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/[0.08]">
-                <span
-                  className="block h-full origin-left rounded-full bg-amber transition-transform duration-300 ease-[var(--ease-out)]"
-                  style={{ transform: `scaleX(${i <= stepIndex ? 1 : 0})` }}
-                />
-              </span>
-            ))}
           </div>
 
           <AnimatePresence mode="popLayout" custom={direction} initial={false}>
             <motion.div
               key={step}
               custom={direction}
-              initial={{ opacity: 0, x: 24 * direction }}
+              initial={{ opacity: 0, x: 20 * direction }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -24 * direction, transition: { duration: 0.16 } }}
-              transition={{ duration: 0.28, ease: EASE }}
-              className="pt-9"
+              exit={{ opacity: 0, x: -20 * direction, transition: { duration: 0.14 } }}
+              transition={{ duration: 0.24, ease: EASE }}
+              className="px-4 pt-6 pb-10 sm:px-5 sm:pt-8"
             >
-              <h1 className="pb-1 font-serif text-[2.7rem] leading-[1.02] sm:text-[3.5rem]">{titles.title}</h1>
+              <h1 className="display text-[3.4rem] text-paper sm:text-[5rem]">{titles.title}</h1>
               <p className="mt-3 max-w-lg text-[15.5px] leading-relaxed text-mist">{titles.subtitle}</p>
 
-              <div className="mt-10">
+              <div className="mt-9">
                 {step === "identity" && <IdentityStep draft={draft} set={set} errors={showErrors ? errors : {}} />}
                 {step === "mode" && <ModeStep value={draft.mode} onChange={(m) => set("mode", m)} />}
                 {step === "favorites" && (
@@ -295,42 +310,51 @@ export function OnboardingFlow() {
 
           {/* Mobile preview on the last step */}
           {step === "takes" && (
-            <div className="mt-14 lg:hidden">
-              <p className="mb-3 text-[13px] text-mist">{t.onboarding.previewTitle}</p>
-              <div className="h-[620px]">
+            <div className="border-t border-line px-4 py-5 sm:px-5 lg:hidden">
+              <Mono className="mb-3">{t.onboarding.previewTitle}</Mono>
+              <div className="h-[640px]">
                 <ProfileCard profile={preview} />
               </div>
             </div>
           )}
 
-          <div className="sticky bottom-0 z-10 -mx-5 mt-12 flex items-center justify-between gap-3 border-t border-line bg-ink/85 px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
-            <Button variant="ghost" onClick={() => (stepIndex === 0 ? router.push(editing ? "/profile" : "/") : go(-1))}>
-              <IconArrowLeft size={16} /> {t.common.back}
-            </Button>
+          {/* Back / next: two cells */}
+          <div className="sticky bottom-0 z-10 grid grid-cols-[auto_1fr] border-t border-line bg-ink pb-[env(safe-area-inset-bottom)]">
+            <button
+              type="button"
+              onClick={() => (stepIndex === 0 ? router.push(editing ? "/profile" : "/") : go(-1))}
+              className="cell-btn flex h-16 items-center border-r border-line px-5 font-mono text-[12px] tracking-[0.06em] text-paper uppercase hover:bg-card"
+            >
+              <span>[ ← {t.common.back} ]</span>
+            </button>
             {step === "takes" ? (
-              <Button variant="accent" size="lg" onClick={finish} disabled={saving}>
-                {editing ? t.onboarding.saveChanges : t.onboarding.finish} <IconArrowRight size={17} />
-              </Button>
+              <button type="button" onClick={finish} disabled={saving} className="cell-btn flex h-16 items-center justify-center bg-cobalt px-5 text-white hover:bg-cobalt-hover disabled:opacity-60">
+                <span className="display text-[1.45rem] whitespace-nowrap sm:text-[1.9rem]">
+                  {editing ? t.onboarding.saveChanges : t.onboarding.finish} <span aria-hidden>→</span>
+                </span>
+              </button>
             ) : (
-              <Button size="lg" onClick={() => go(1)}>
-                {t.common.next} <IconArrowRight size={17} />
-              </Button>
+              <button type="button" onClick={() => go(1)} className="cell-btn flex h-16 items-center justify-center bg-paper px-5 text-ink hover:bg-white">
+                <span className="display text-[1.45rem] whitespace-nowrap sm:text-[1.9rem]">
+                  {t.common.next} <span aria-hidden>→</span>
+                </span>
+              </button>
             )}
           </div>
         </div>
 
         {/* Live preview (desktop) */}
         <aside className="hidden lg:block">
-          <div className="sticky top-8">
-            <p className="mb-3 text-[13px] text-mist">{t.onboarding.previewTitle}</p>
-            <div className="h-[min(700px,calc(100dvh-8rem))]">
+          <div className="sticky top-0 p-5">
+            <Mono className="mb-3">{t.onboarding.previewTitle}</Mono>
+            <div className="h-[min(700px,calc(100dvh-7rem))]">
               <ProfileCard profile={preview} />
             </div>
           </div>
         </aside>
       </div>
 
-      <Disclaimer className="mx-auto max-w-6xl px-5 pb-10 sm:px-8" withSources />
+      <Disclaimer className="border-t border-line px-4 py-6 sm:px-5" withSources />
 
       <Sheet
         open={picker !== null}
@@ -360,15 +384,15 @@ export function OnboardingFlow() {
 
 const favoritesHint = (n: number, t: ReturnType<typeof useI18n>["t"]) => (n >= 4 ? t.onboarding.favoritesFull : t.onboarding.errors.favorites(n));
 
-/** The live preview card: placeholders render as quiet dark slates, never fake art. */
+/** The live preview card: placeholders render as quiet slates, never fake art. */
 function previewProfile(d: Draft, existing: Profile | null): Profile {
   const p = toProfile(d, existing);
   return {
     ...p,
-    displayName: p.displayName || "…",
+    displayName: p.displayName || "—",
     username: p.username || "you",
     age: p.age || 18,
-    city: p.city || "…",
+    city: p.city || "—",
     favorites: [0, 1, 2, 3].map((i) => d.favorites[i] ?? { id: `empty-${i}`, title: "", year: 0, director: "", genres: [] }),
   };
 }
@@ -397,17 +421,23 @@ function Field({
     <div>
       <div className="mb-2">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="text-[14px] font-medium text-paper">
+          <span className="font-mono text-[12px] tracking-[0.06em] text-paper uppercase">
             {label}
-            {optional && <span className="ml-1.5 font-normal text-dim">{t.common.optional}</span>}
+            {optional && <span className="ml-2 text-mist">{"// "}{t.common.optional}</span>}
           </span>
-          {counter && <span className="shrink-0 text-[12px] text-dim tabular-nums">{counter}</span>}
+          {counter && <span className="mono shrink-0 text-[11px]">{counter}</span>}
         </div>
-        {hint && <p className="mt-0.5 text-[12.5px] leading-snug text-dim">{hint}</p>}
+        {hint && <p className="mt-1 text-[13px] leading-snug text-mist">{hint}</p>}
       </div>
       {children}
       {error && (
-        <motion.p initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }} className="mt-2 text-[13px] text-danger" role="alert">
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.16 }}
+          className="mt-2 border-l-2 border-cobalt pl-2.5 font-mono text-[12px] tracking-[0.02em] text-paper"
+          role="alert"
+        >
           {error}
         </motion.p>
       )}
@@ -435,7 +465,7 @@ function PhotoField({ draft, set }: { draft: Draft; set: <K extends keyof Draft>
   };
 
   return (
-    <div className="flex items-center gap-5">
+    <div className="flex items-stretch gap-5">
       <button
         type="button"
         onClick={() => input.current?.click()}
@@ -444,31 +474,25 @@ function PhotoField({ draft, set }: { draft: Draft; set: <K extends keyof Draft>
           e.preventDefault();
           void onFile(e.dataTransfer.files[0]);
         }}
-        className={cn(
-          "press relative aspect-[4/5] w-28 shrink-0 overflow-hidden rounded-2xl sm:w-32",
-          draft.photo ? "bg-card-2" : "border border-dashed border-line-strong text-mist hover:border-amber/50 hover:text-paper",
-        )}
+        className={cn("press relative aspect-[4/5] w-28 shrink-0 overflow-hidden border sm:w-36", draft.photo ? "border-line" : "border-line-strong text-mist hover:border-cobalt hover:text-paper")}
         aria-label={draft.photo ? t.onboarding.fields.photoChange : t.onboarding.fields.photoAdd}
       >
         {draft.photo ? (
-          <>
-            <Portrait person={{ displayName: draft.displayName, photo: draft.photo, favorites: [] }} sizes="128px" />
-            <span className="pointer-events-none absolute inset-0 rounded-[inherit] media-edge" aria-hidden />
-          </>
+          <Portrait person={{ displayName: draft.displayName, photo: draft.photo, favorites: [] }} sizes="144px" />
         ) : (
-          <span className="flex h-full flex-col items-center justify-center gap-2">
-            <IconCamera size={24} weight="light" />
-            <span className="text-[12px]">{busy ? "…" : t.onboarding.fields.photoAdd}</span>
+          <span className="flex h-full flex-col items-center justify-center gap-2 font-mono text-[11px] tracking-[0.06em] uppercase">
+            <span className="text-[2rem] leading-none font-extralight">+</span>
+            {busy ? "…" : t.onboarding.fields.photoAdd}
           </span>
         )}
       </button>
-      <div className="min-w-0">
-        <p className="text-[14px] font-medium text-paper">
-          {t.onboarding.fields.photo} <span className="font-normal text-dim">{t.common.optional}</span>
+      <div className="flex min-w-0 flex-col">
+        <p className="font-mono text-[12px] tracking-[0.06em] text-paper uppercase">
+          {t.onboarding.fields.photo} <span className="text-mist">{"// "}{t.common.optional}</span>
         </p>
-        <p className="mt-1 max-w-xs text-[13px] leading-relaxed text-mist">{t.onboarding.fields.photoHint}</p>
-        <div className="mt-3 flex gap-2">
-          <Button size="sm" variant="subtle" onClick={() => input.current?.click()} disabled={busy}>
+        <p className="mt-1.5 max-w-xs text-[13.5px] leading-relaxed text-mist">{t.onboarding.fields.photoHint}</p>
+        <div className="mt-auto flex gap-2 pt-3">
+          <Button size="sm" variant="ghost" onClick={() => input.current?.click()} disabled={busy}>
             {draft.photo ? t.onboarding.fields.photoChange : t.onboarding.fields.photoAdd}
           </Button>
           {draft.photo && (
@@ -478,7 +502,7 @@ function PhotoField({ draft, set }: { draft: Draft; set: <K extends keyof Draft>
           )}
         </div>
         {error && (
-          <p className="mt-2 text-[13px] text-danger" role="alert">
+          <p className="mt-2 border-l-2 border-cobalt pl-2.5 font-mono text-[12px] text-paper" role="alert">
             {error}
           </p>
         )}
@@ -501,7 +525,7 @@ function IdentityStep({ draft, set, errors }: { draft: Draft; set: <K extends ke
       </Field>
       <Field label={F.username} error={errors.username}>
         <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-dim">@</span>
+          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-mono text-dim">@</span>
           <input
             className="field pl-8"
             value={draft.username}
@@ -529,9 +553,9 @@ function IdentityStep({ draft, set, errors }: { draft: Draft; set: <K extends ke
       </Field>
       <Field label={F.letterboxd} hint={F.letterboxdHint} optional>
         <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[13px] text-dim">letterboxd.com/</span>
+          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-mono text-[12px] text-dim">letterboxd.com/</span>
           <input
-            className="field pl-[7.6rem]"
+            className="field pl-[8.2rem]"
             value={draft.letterboxd}
             onChange={(e) => set("letterboxd", e.target.value.replace(/[^A-Za-z0-9_]/g, "").slice(0, 40))}
             placeholder="username"
@@ -553,8 +577,8 @@ function ModeStep({ value, onChange }: { value: Mode; onChange: (m: Mode) => voi
   const { t } = useI18n();
   const options: Mode[] = ["date", "buddy", "both"];
   return (
-    <div role="radiogroup" className="grid gap-3 sm:grid-cols-3">
-      {options.map((id) => {
+    <div role="radiogroup" className="grid border border-line sm:grid-cols-3">
+      {options.map((id, i) => {
         const active = value === id;
         return (
           <button
@@ -564,19 +588,17 @@ function ModeStep({ value, onChange }: { value: Mode; onChange: (m: Mode) => voi
             aria-checked={active}
             onClick={() => onChange(id)}
             className={cn(
-              "press relative flex min-h-40 flex-col justify-between rounded-2xl border p-5 text-left",
-              active ? "border-amber/60 bg-amber/[0.06]" : "border-line hover:border-line-strong hover:bg-white/[0.02]",
+              "cell-btn flex min-h-44 flex-col justify-between p-5 text-left",
+              i > 0 && "border-t border-line sm:border-t-0 sm:border-l",
+              active ? "bg-cobalt text-white" : "text-paper hover:bg-card",
             )}
           >
-            <span
-              className={cn("grid h-6 w-6 place-items-center rounded-full border transition-colors duration-150", active ? "border-amber bg-amber text-ink" : "border-line-strong text-transparent")}
-              aria-hidden
-            >
-              <IconCheck size={12} />
+            <span className={cn("font-mono text-[12px] tracking-[0.06em] uppercase", active ? "text-white" : "text-mist")}>
+              {String(i + 1).padStart(2, "0")} / {active ? t.onboarding.selected : ""}
             </span>
             <span>
-              <span className="block font-serif text-[1.85rem] leading-none">{t.modes[id]}</span>
-              <span className="mt-2 block text-[13.5px] leading-snug text-mist">{t.modeDescriptions[id]}</span>
+              <span className="display block text-[2.6rem]">{t.modes[id]}</span>
+              <span className={cn("mt-2 block text-[14px] leading-snug", active ? "text-white/85" : "text-mist")}>{t.modeDescriptions[id]}</span>
             </span>
           </button>
         );
@@ -589,11 +611,11 @@ function FavoritesStep({ favorites, onOpen, onRemove, error }: { favorites: (Fil
   const { t } = useI18n();
   return (
     <div>
-      <div className="grid grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-4 gap-2.5 sm:gap-4">
         {favorites.map((f, i) => (
           <div key={i} className="flex min-w-0 flex-col gap-2">
             {f ? (
-              <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.22, ease: EASE }} className="relative">
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: EASE }} className="relative border border-line p-[3px]">
                 <button type="button" onClick={() => onOpen(i)} className="press block w-full" aria-label={`${t.onboarding.fields.change}: ${f.title}`}>
                   <Poster film={f} sizes="(min-width: 640px) 160px, 22vw" />
                 </button>
@@ -601,29 +623,29 @@ function FavoritesStep({ favorites, onOpen, onRemove, error }: { favorites: (Fil
                   type="button"
                   onClick={() => onRemove(i)}
                   aria-label={`${t.onboarding.remove} ${f.title}`}
-                  className="press hit glass absolute -top-2 -right-2 grid h-8 w-8 place-items-center rounded-full text-paper/80 hover:text-paper"
+                  className="press hit absolute top-1 right-1 grid h-7 w-7 place-items-center bg-ink font-mono text-[12px] text-paper hover:bg-cobalt"
                 >
-                  <IconX size={13} />
+                  ×
                 </button>
               </motion.div>
             ) : (
               <button
                 type="button"
                 onClick={() => onOpen(i)}
-                className="press grid aspect-[2/3] w-full place-items-center rounded-md border border-dashed border-line-strong text-dim hover:border-amber/50 hover:text-amber"
+                className="press grid aspect-[2/3] w-full place-items-center border border-dashed border-line-strong text-mist hover:border-cobalt hover:text-paper"
               >
-                <span className="flex flex-col items-center gap-1.5">
-                  <IconPlus size={22} weight="light" />
-                  <span className="text-[11.5px] tabular-nums">{t.onboarding.slot(i + 1)}</span>
+                <span className="flex flex-col items-center gap-2 font-mono text-[11px] tracking-[0.06em] uppercase">
+                  <span className="text-[2rem] leading-none font-extralight">+</span>
+                  {t.onboarding.slot(i + 1)}
                 </span>
               </button>
             )}
-            <span className="line-clamp-1 text-center text-[12px] text-mist">{f ? f.title : " "}</span>
+            <span className="mono line-clamp-1 text-[10.5px]">{f ? filmCaption(f) : " "}</span>
           </div>
         ))}
       </div>
       {error && (
-        <p className="mt-4 text-[13px] text-danger" role="alert">
+        <p className="mt-4 border-l-2 border-cobalt pl-2.5 font-mono text-[12px] text-paper" role="alert">
           {error}
         </p>
       )}
@@ -638,7 +660,7 @@ function TakesStep({ draft, set, openPicker }: { draft: Draft; set: <K extends k
     <div className="flex flex-col gap-10">
       <Field label={F.hotTake} counter={`${draft.hotTake.length}/200`} optional>
         <textarea
-          className="field min-h-24 resize-none font-serif text-[1.3rem] leading-snug italic"
+          className="field min-h-28 resize-none text-[1.3rem] leading-snug"
           value={draft.hotTake}
           onChange={(e) => set("hotTake", e.target.value.slice(0, 200))}
           placeholder={F.hotTakePh}
@@ -651,14 +673,14 @@ function TakesStep({ draft, set, openPicker }: { draft: Draft; set: <K extends k
           <FilmSlot film={draft.lastWatched} onOpen={() => openPicker({ kind: "lastWatched" })} onClear={() => set("lastWatched", null)}>
             {draft.lastWatched && (
               <div className="mt-2">
-                <span className="mb-0.5 block text-[12px] text-dim">{F.rating}</span>
+                <span className="mono mb-0.5 block text-[11px]">{F.rating}</span>
                 <StarInput value={draft.rating} onChange={(v) => set("rating", v)} label={F.rating} />
               </div>
             )}
           </FilmSlot>
         </Field>
         <Field label={F.doubleFeature} hint={F.doubleFeatureHint} optional>
-          <FilmSlot film={draft.doubleFeature} accent onOpen={() => openPicker({ kind: "doubleFeature" })} onClear={() => set("doubleFeature", null)}>
+          <FilmSlot film={draft.doubleFeature} onOpen={() => openPicker({ kind: "doubleFeature" })} onClear={() => set("doubleFeature", null)}>
             {draft.doubleFeature && (
               <input
                 className="field mt-2 h-10 text-[13px]"
@@ -675,40 +697,34 @@ function TakesStep({ draft, set, openPicker }: { draft: Draft; set: <K extends k
   );
 }
 
-function FilmSlot({ film, onOpen, onClear, children, accent }: { film: Film | null; onOpen: () => void; onClear: () => void; children?: ReactNode; accent?: boolean }) {
+function FilmSlot({ film, onOpen, onClear, children }: { film: Film | null; onOpen: () => void; onClear: () => void; children?: ReactNode }) {
   const { t } = useI18n();
   if (!film)
     return (
       <button
         type="button"
         onClick={onOpen}
-        className={cn(
-          "press flex h-24 w-full items-center gap-3 rounded-2xl border border-dashed px-4 text-[14px]",
-          accent ? "border-amber/40 text-amber hover:bg-amber/[0.05]" : "border-line-strong text-mist hover:text-paper",
-        )}
+        className="press flex h-24 w-full items-center justify-center border border-dashed border-line-strong font-mono text-[12px] tracking-[0.06em] text-mist uppercase hover:border-cobalt hover:text-paper"
       >
-        {accent ? <IconTicket size={20} /> : <IconPlus size={20} />} {t.onboarding.fields.chooseFilm}
+        [ + {t.onboarding.fields.chooseFilm} ]
       </button>
     );
   return (
-    <div className="flex gap-4">
+    <div className="flex gap-4 border border-line p-3">
       <button type="button" onClick={onOpen} className="press w-16 shrink-0" aria-label={t.onboarding.fields.change}>
         <Poster film={film} sizes="64px" />
       </button>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="truncate font-serif text-[1.2rem] leading-tight">{film.title}</div>
-            <div className="mt-0.5 flex items-baseline gap-2 truncate text-[12.5px] text-mist tabular-nums">
-              <span className="truncate">
-                {film.year}
-                {film.director && ` · ${film.director}`}
-              </span>
+            <div className="display truncate text-[1.6rem] text-paper">{film.title}</div>
+            <div className="mono mt-1 flex items-baseline gap-2 truncate text-[11px]">
+              <span className="truncate">{filmCaption(film)}</span>
               <FilmRating film={film} />
             </div>
           </div>
-          <button type="button" onClick={onClear} aria-label={t.onboarding.remove} className="press hit -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-dim hover:text-paper">
-            <IconX size={14} />
+          <button type="button" onClick={onClear} aria-label={t.onboarding.remove} className="press hit -mt-1 grid h-8 w-8 shrink-0 place-items-center font-mono text-mist hover:text-paper">
+            ×
           </button>
         </div>
         {children}

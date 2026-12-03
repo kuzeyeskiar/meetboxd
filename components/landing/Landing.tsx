@@ -2,133 +2,135 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { useMemo } from "react";
 import { FILMS } from "@/data/films";
-import { SEED_PROFILES } from "@/data/profiles";
+import { SAMPLE_PROFILE_DRAFT, SEED_PROFILES } from "@/data/profiles";
+import { DIRECTORS } from "@/data/taxonomy";
 import { computeCompatibility } from "@/lib/compatibility";
+import { useMediaQuery } from "@/lib/hooks";
 import { useI18n } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
-import { ProfileCard } from "../discover/ProfileCard";
+import type { Profile } from "@/lib/types";
+import { lt } from "@/lib/utils";
 import { Disclaimer } from "../layout/Footer";
 import { LanguageToggle } from "../layout/LanguageToggle";
-import { IconArrowRight } from "../ui/Icons";
-import { Poster } from "../ui/Poster";
-import { buttonClass, Logo } from "../ui/primitives";
+import { FitText } from "../ui/FitText";
+import { Portrait } from "../ui/Portrait";
+import { Poster, Still } from "../ui/Poster";
+import { buttonClass, filmCaption, Logo, MatchBlock } from "../ui/primitives";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
-const MARQUEE = ["in-the-mood-for-love", "stalker", "persona", "paris-texas", "perfect-blue", "vertigo", "portrait-of-a-lady-on-fire", "yi-yi", "aftersun", "the-red-shoes", "cleo-from-5-to-7", "burning", "mulholland-drive", "tokyo-story", "suspiria", "past-lives", "chungking-express", "seven-samurai"]
+const FEATURED = SEED_PROFILES.find((p) => p.id === "defne")!;
+const STRIP = ["in-the-mood-for-love", "portrait-of-a-lady-on-fire", "past-lives", "aftersun", "chungking-express", "cleo-from-5-to-7"]
   .map((id) => FILMS.find((f) => f.id === id))
-  .filter((f) => f !== undefined);
+  .filter((f) => f?.still) as typeof FILMS;
 
-const front = SEED_PROFILES.find((p) => p.id === "defne")!;
-const back = SEED_PROFILES.find((p) => p.id === "camille")!;
-// A plausible viewer for the preview: someone who shares Defne's Wong Kar-wai streak.
-const previewCompat = computeCompatibility(SEED_PROFILES.find((p) => p.id === "seoyeon")!, front);
+/** The sample profile stands in as the viewer until you've made your own. */
+const SAMPLE_VIEWER = { ...SAMPLE_PROFILE_DRAFT, id: "sample", createdAt: "" } as Profile;
 
 export function Landing() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { profile } = useStore();
   const href = profile ? "/discover" : "/onboarding";
-  const cta = profile ? t.landing.ctaContinue : t.landing.cta;
+  const city = (profile?.city || "Istanbul").toLocaleUpperCase(locale === "tr" ? "tr" : "en");
+  const score = useMemo(() => computeCompatibility(profile ?? SAMPLE_VIEWER, FEATURED).score, [profile]);
+  const quote = lt(FEATURED.hotTake, locale).split(/(?<=[.!?])\s/)[0];
+  const sm = useMediaQuery("(min-width: 640px)");
 
   return (
-    <div className="relative z-10 flex min-h-dvh flex-col overflow-x-clip">
-      <header className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-5 sm:h-20 sm:px-8">
-        <Logo />
-        <div className="flex items-center gap-3">
+    <div className="relative flex min-h-dvh flex-col">
+      {/* Masthead */}
+      <header className="grid h-16 grid-cols-[auto_1fr_auto] items-center border-b border-line px-4 sm:h-[72px] sm:px-5">
+        <Logo className="text-[1.9rem] sm:text-[2.4rem]" />
+        <p className="mono hidden justify-self-center text-[13px] md:block">{t.landing.stats(city, FILMS.length, DIRECTORS.length)}</p>
+        <div className="col-start-3 flex items-center gap-3 sm:gap-5">
           <LanguageToggle />
-          <Link href={href} className="press hidden h-9 items-center rounded-full border border-line-strong px-4 text-[13px] text-paper hover:bg-white/[0.04] sm:inline-flex">
-            {profile ? t.landing.ctaContinueShort : t.landing.signIn}
+          <Link href={href} className="press display grid h-11 place-items-center bg-paper px-5 text-[1.35rem] text-ink hover:bg-white">
+            {profile ? t.landing.continue : t.landing.enter}
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-14 px-5 pt-4 pb-20 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:pt-6">
-        <div className="max-w-2xl">
-          <motion.p className="kicker" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
-            {t.landing.eyebrow}
-          </motion.p>
-          <motion.h1
-            className="mt-5 pb-2 font-serif text-[3.25rem] leading-[0.98] tracking-[-0.01em] sm:text-[4.5rem] xl:text-[5.4rem]"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: EASE }}
-          >
-            {t.landing.titleA && `${t.landing.titleA} `}
-            <em className="text-amber">{t.landing.titleEm}</em> {t.landing.titleB}
-          </motion.h1>
-          <motion.p
-            className="mt-6 max-w-[34rem] text-[17px] leading-relaxed text-mist"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.08, duration: 0.5, ease: EASE }}
-          >
-            {t.landing.subtitle}
-          </motion.p>
-          <motion.div
-            className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.14, duration: 0.45, ease: EASE }}
-          >
-            <Link href={href} className={buttonClass("accent", "lg")}>
-              {cta} <IconArrowRight size={18} />
-            </Link>
-            {!profile && <span className="text-[14px] text-dim">{t.landing.ctaTime}</span>}
-          </motion.div>
-        </div>
-
-        {/* The product, as it is: two cards on the stage */}
-        <div className="relative mx-auto h-[560px] w-full max-w-[400px] sm:h-[620px]" aria-hidden>
-          <motion.div
-            className="absolute inset-0 hidden sm:block"
-            initial={{ opacity: 0, rotate: 0, x: 0 }}
-            animate={{ opacity: 1, rotate: 6, x: 40, y: 16 }}
-            transition={{ delay: 0.2, duration: 0.7, ease: EASE }}
-          >
-            <ProfileCard profile={back} />
-            <div className="absolute inset-0 rounded-[1.75rem] bg-ink/55" />
-          </motion.div>
-          <motion.div
-            className="absolute inset-0"
-            initial={{ opacity: 0, y: 24, rotate: 0 }}
-            animate={{ opacity: 1, y: 0, rotate: -2.5 }}
-            transition={{ delay: 0.1, duration: 0.7, ease: EASE }}
-          >
-            <ProfileCard profile={front} compat={previewCompat} preload />
-            <span className="stamp absolute top-20 left-6 -rotate-[10deg] text-[1.35rem] text-amber">{t.stamps.like}</span>
-          </motion.div>
-        </div>
-      </main>
-
-      {/* Tonight's programme */}
-      <section className="hairline-t py-8" aria-label={t.landing.marquee}>
-        <p className="mx-auto mb-5 max-w-7xl px-5 font-serif text-[1.35rem] text-paper/90 italic sm:px-8">{t.landing.marquee}</p>
-        <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
-          <div className="marquee flex w-max gap-3.5">
-            {[...MARQUEE, ...MARQUEE].map((f, i) => (
-              <Poster key={`${f.id}-${i}`} film={f} className="w-24 sm:w-28" sizes="112px" />
-            ))}
-          </div>
-        </div>
+      {/* Headline band */}
+      <section className="border-b border-line px-4 py-5 sm:px-5 md:py-6">
+        <FitText className="text-paper">{t.landing.headline}</FitText>
       </section>
 
-      {/* How it works: one statement, three plain lines */}
-      <section className="hairline-t mx-auto grid w-full max-w-7xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1.2fr] lg:gap-20 lg:py-28">
-        <h2 className="max-w-md font-serif text-[2.6rem] leading-[1.05] sm:text-[3.2rem]">{t.landing.statement}</h2>
-        <ol className="flex flex-col">
-          {t.landing.features.map((f, i) => (
-            <li key={f.title} className="hairline-t grid grid-cols-[3rem_1fr] gap-4 py-6 first:border-t-0 first:pt-0">
-              <span className="font-serif text-[1.6rem] leading-none text-amber tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-              <div>
-                <h3 className="text-[17px] font-medium text-paper">{f.title}</h3>
-                <p className="mt-1.5 max-w-[52ch] text-[15px] leading-relaxed text-mist">{f.body}</p>
-              </div>
+      {/* Showcase: the person | their Four */}
+      <section className="grid border-b border-line lg:grid-cols-[minmax(0,41.5fr)_minmax(0,58.5fr)]">
+        <motion.div
+          className="flex flex-col p-4 sm:p-5 lg:border-r lg:border-line"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.4, ease: EASE }}
+        >
+          <div className="relative aspect-[4/5] w-full sm:aspect-[16/10]">
+            <Portrait person={FEATURED} ratio={sm ? 0.62 : 1.25} position="50% 28%" sizes="(min-width: 1024px) 42vw, 100vw" preload />
+            <span className="pointer-events-none absolute inset-0 media-edge" aria-hidden />
+          </div>
+          <div className="mt-4 flex h-11 items-stretch border border-line">
+            <p className="flex min-w-0 flex-1 items-center truncate px-3 font-mono text-[12px] tracking-[0.06em] text-paper uppercase sm:text-[13px]">
+              01 / {FEATURED.displayName}, {FEATURED.age} · {FEATURED.city}
+            </p>
+            <MatchBlock score={score} className="h-auto" />
+          </div>
+        </motion.div>
+
+        <motion.div
+          className="flex flex-col border-t border-line lg:border-t-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.4, delay: 0.06, ease: EASE }}
+        >
+          <ul className="grid grid-cols-4 gap-2.5 p-4 sm:gap-4 sm:p-5">
+            {FEATURED.favorites.map((f) => (
+              <li key={f.id} className="min-w-0">
+                <div className="border border-line p-[3px]">
+                  <Poster film={f} sizes="(min-width: 1024px) 13vw, 23vw" preload />
+                </div>
+                <p className="mono mt-2.5 truncate text-[10px] sm:text-[12px]" title={`${f.title} (${f.year})`}>
+                  {filmCaption(f)}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-auto flex flex-col gap-4 border-t border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <blockquote className="text-[1.55rem] leading-tight font-medium tracking-[-0.01em] text-paper sm:text-[2rem]">“{quote}”</blockquote>
+            <Link href={href} className={buttonClass("accent", "lg", "shrink-0 self-start sm:self-auto")}>
+              {profile ? t.landing.continue : t.landing.buildFour} <span aria-hidden>→</span>
+            </Link>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* Now screening */}
+      <section className="flex items-stretch gap-2.5 border-b border-line p-4 sm:p-5" aria-label={t.landing.nowScreening}>
+        <div className="flex shrink-0 items-center bg-card-2 px-4 sm:w-[22%] sm:px-4">
+          <p className="font-mono text-[12px] tracking-[0.06em] text-paper uppercase sm:text-[14px]">
+            {t.landing.nowScreening} <span className="text-mist">· {city}</span>
+          </p>
+        </div>
+        <ul className="no-scrollbar flex min-w-0 flex-1 gap-2.5 overflow-x-auto">
+          {STRIP.map((f) => (
+            <li key={f.id} className="w-[44vw] shrink-0 sm:w-auto sm:flex-1" title={`${f.title} (${f.year})`}>
+              <Still film={f} sizes="(min-width: 640px) 14vw, 44vw" />
             </li>
           ))}
-        </ol>
+        </ul>
       </section>
 
-      <Disclaimer className="hairline-t mx-auto w-full max-w-7xl px-5 py-8 sm:px-8" withSources />
+      {/* How it works */}
+      <section className="grid md:grid-cols-3">
+        {t.landing.features.map((f, i) => (
+          <div key={f.title} className="border-b border-line p-5 md:border-r md:last:border-r-0 lg:p-8">
+            <p className="mono">{String(i + 1).padStart(2, "0")} /</p>
+            <h2 className="display mt-4 text-[2.4rem] text-paper">{f.title}</h2>
+            <p className="mt-3 max-w-[44ch] text-[15px] leading-relaxed text-mist">{f.body}</p>
+          </div>
+        ))}
+      </section>
+
+      <Disclaimer className="px-4 py-6 sm:px-5" withSources />
     </div>
   );
 }

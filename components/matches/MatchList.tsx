@@ -5,11 +5,12 @@ import { usePathname } from "next/navigation";
 import { formatRelative, useI18n } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { LanguageToggle } from "../layout/LanguageToggle";
 import { Headshot, Portrait } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
-import { buttonClass } from "../ui/primitives";
+import { buttonClass, Mono } from "../ui/primitives";
 import { NoConversation } from "./ChatView";
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
 
 /** `/matches`: the list on mobile, the empty conversation pane on desktop (the list lives in the layout). */
 export function MatchesIndex() {
@@ -44,9 +45,9 @@ export function MatchList() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex h-14 shrink-0 items-center justify-between px-5 lg:h-20 lg:px-7">
-        <h1 className="font-serif text-[1.75rem] leading-none lg:text-[2.25rem]">{t.matches.title}</h1>
-        <LanguageToggle className="lg:hidden" />
+      <header className="flex h-16 shrink-0 items-end justify-between border-b border-line px-4 pb-3 sm:px-5">
+        <h1 className="display text-[2.4rem] text-paper">{t.matches.title}</h1>
+        <Mono className="pb-1">{pad2(withMeta.length)}</Mono>
       </header>
 
       {!withMeta.length ? (
@@ -54,19 +55,22 @@ export function MatchList() {
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto pb-6">
           {fresh.length > 0 && (
-            <section className="mb-6">
-              <h2 className="px-5 pb-3 text-[13px] text-mist lg:px-7">{t.matches.newMatches}</h2>
-              <div className="no-scrollbar flex gap-3 overflow-x-auto px-5 pb-1 lg:px-7">
+            <section className="border-b border-line">
+              <Mono as="h2" className="px-4 pt-4 sm:px-5">
+                {t.matches.newMatches}{" // "}{pad2(fresh.length)}
+              </Mono>
+              <div className="no-scrollbar flex gap-2.5 overflow-x-auto px-4 py-3 sm:px-5">
                 {fresh.map(({ match, profile }) => (
-                  <Link key={match.id} href={`/matches/${match.id}`} className="press group w-[92px] shrink-0">
-                    <span className="relative block aspect-[3/4] overflow-hidden rounded-2xl bg-card-2">
-                      <Portrait person={profile!} sizes="92px" />
-                      <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent" aria-hidden />
-                      <span className="absolute bottom-1.5 left-2 text-[11px] text-paper tabular-nums">{t.common.percent(match.score)}</span>
-                      {unreadFor(match.id) > 0 && <span className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-amber shadow-[0_0_0_2px_rgb(11_14_17)]" />}
-                      <span className="pointer-events-none absolute inset-0 rounded-[inherit] media-edge" aria-hidden />
+                  <Link key={match.id} href={`/matches/${match.id}`} className="press group w-[96px] shrink-0">
+                    <span className="relative block aspect-[3/4] overflow-hidden bg-card-2">
+                      <Portrait person={profile!} sizes="96px" ratio={4 / 3} />
+                      {unreadFor(match.id) > 0 && <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-cobalt" />}
+                      <span className="pointer-events-none absolute inset-0 media-edge" aria-hidden />
                     </span>
-                    <span className="mt-1.5 block truncate text-[13px] text-paper">{profile!.displayName.split(" ")[0]}</span>
+                    <span className="mt-2 flex items-baseline justify-between gap-1 font-mono text-[11px] tracking-[0.04em] uppercase">
+                      <span className="truncate text-paper">{profile!.displayName.split(" ")[0]}</span>
+                      <span className="text-mist tabular-nums">{t.common.percent(match.score)}</span>
+                    </span>
                   </Link>
                 ))}
               </div>
@@ -75,33 +79,36 @@ export function MatchList() {
 
           {convos.length > 0 && (
             <section>
-              <h2 className="px-5 pb-1 text-[13px] text-mist lg:px-7">{t.matches.conversations}</h2>
+              <Mono as="h2" className="px-4 pt-4 pb-2 sm:px-5">
+                {t.matches.conversations}{" // "}{pad2(convos.length)}
+              </Mono>
               <ul>
                 {convos.map(({ match, profile, last }) => {
                   const unread = unreadFor(match.id);
                   const active = pathname === `/matches/${match.id}`;
                   const preview = typing[match.id] ? t.matches.typing : last!.kind === "film" ? t.matches.sentFilm(last!.film?.title ?? "") : last!.text;
                   return (
-                    <li key={match.id}>
+                    <li key={match.id} className="border-t border-line">
                       <Link
                         href={`/matches/${match.id}`}
                         aria-current={active ? "page" : undefined}
-                        className={cn("flex items-center gap-3.5 px-5 py-3 transition-colors duration-150 lg:px-7", active ? "bg-white/[0.05]" : "hover:bg-white/[0.025]")}
+                        className={cn("relative flex items-center gap-3.5 px-4 py-3 transition-colors duration-150 sm:px-5", active ? "bg-card" : "hover:bg-card")}
                       >
+                        {active && <span className="absolute inset-y-0 left-0 w-1 bg-cobalt" aria-hidden />}
                         <Headshot person={profile!} size={52} />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline gap-2">
-                            <span className={cn("truncate text-[15px]", unread ? "font-medium text-paper" : "text-paper/90")}>{profile!.displayName}</span>
-                            <span className="text-[12px] text-amber tabular-nums">{t.common.percent(match.score)}</span>
-                            <span className="ml-auto shrink-0 text-[11.5px] text-dim tabular-nums">{formatRelative(last!.at, locale)}</span>
+                            <span className={cn("truncate font-mono text-[13px] tracking-[0.04em] uppercase", unread ? "text-paper" : "text-paper/90")}>{profile!.displayName}</span>
+                            <span className="font-mono text-[11px] text-mist tabular-nums">{t.common.percent(match.score)}</span>
+                            <span className="ml-auto shrink-0 font-mono text-[11px] text-mist tabular-nums">{formatRelative(last!.at, locale)}</span>
                           </div>
-                          <div className="mt-0.5 flex items-center gap-2">
-                            <p className={cn("truncate text-[13.5px]", typing[match.id] ? "text-amber" : unread ? "text-paper" : "text-mist")}>
+                          <div className="mt-1 flex items-center gap-2">
+                            <p className={cn("truncate text-[14px]", unread ? "text-paper" : "text-mist")}>
                               {last!.from === "me" && !typing[match.id] && <span className="text-dim">{t.matches.you}: </span>}
                               {preview}
                             </p>
                             {unread > 0 && (
-                              <span className="ml-auto grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-amber px-1.5 text-[11px] font-semibold text-ink tabular-nums" aria-label={t.matches.unread(unread)}>
+                              <span className="ml-auto grid h-5 min-w-5 shrink-0 place-items-center bg-cobalt px-1 font-mono text-[11px] text-white tabular-nums" aria-label={t.matches.unread(unread)}>
                                 {unread}
                               </span>
                             )}
@@ -123,18 +130,22 @@ export function MatchList() {
 function EmptyMatches() {
   const { t } = useI18n();
   const { candidates } = useStore();
-  const films = candidates.slice(0, 3).map((c) => c.favorites[0]!).filter(Boolean);
+  const films = candidates
+    .slice(0, 3)
+    .map((c) => c.favorites[0]!)
+    .filter(Boolean);
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-8 pb-16 text-center">
-      <div className="mb-7 flex -space-x-4" aria-hidden>
-        {films.map((f, i) => (
-          <Poster key={f.id} film={f} className={cn("w-14", i === 1 ? "z-10 -translate-y-1" : "opacity-70")} sizes="56px" />
+    <div className="flex flex-1 flex-col justify-end gap-5 px-4 pb-10 sm:px-5">
+      <div className="flex gap-2" aria-hidden>
+        {films.map((f) => (
+          <Poster key={f.id} film={f} className="w-16 opacity-80" sizes="64px" />
         ))}
       </div>
-      <h2 className="font-serif text-[2rem] italic">{t.matches.emptyTitle}</h2>
-      <p className="mt-3 max-w-xs text-[14px] leading-relaxed text-mist">{t.matches.emptyBody}</p>
-      <Link href="/discover" className={buttonClass("primary", "md", "mt-7")}>
-        {t.matches.goDiscover}
+      <Mono>00 / {t.matches.title}</Mono>
+      <h2 className="display text-[3.6rem] text-paper">{t.matches.emptyTitle}</h2>
+      <p className="max-w-xs text-[15px] leading-relaxed text-mist">{t.matches.emptyBody}</p>
+      <Link href="/discover" className={buttonClass("accent", "lg", "self-start")}>
+        {t.matches.goDiscover} <span aria-hidden>→</span>
       </Link>
     </div>
   );

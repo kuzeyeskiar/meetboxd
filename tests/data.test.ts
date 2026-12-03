@@ -23,6 +23,14 @@ describe("film catalog", () => {
     }
   });
 
+  it("ships 16:9 trailer stills for the NOW SCREENING strip, all on the IMDb CDN", () => {
+    const withStills = FILMS.filter((f) => f.still);
+    expect(withStills.length).toBeGreaterThanOrEqual(24);
+    for (const f of withStills) expect(f.still).toMatch(AMAZON);
+    for (const id of ["in-the-mood-for-love", "portrait-of-a-lady-on-fire", "past-lives", "aftersun", "chungking-express", "cleo-from-5-to-7"])
+      expect(film(id).still, id).toBeTruthy();
+  });
+
   it("matches known IMDb ids", () => {
     expect(film("in-the-mood-for-love").imdbId).toBe("tt0118694");
     expect(film("stalker").imdbId).toBe("tt0079944");

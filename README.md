@@ -30,10 +30,10 @@ Open <http://localhost:3000>. No keys, no database: the app runs in demo mode wi
 
 ## Features
 
-- **Real cinema data.** 86 catalog films carry their IMDb id, IMDb poster art, runtime, country and IMDb rating; 58 directors carry their IMDb portrait and signature films; the 14 seed cinephiles have editorial portraits. `npm run verify:images` checks all 318 image URLs (original + the CDN-sized variant the UI requests).
+- **Real cinema data.** 86 catalog films carry their IMDb id, IMDb poster art, runtime, country and IMDb rating; 36 of them also carry a hand-picked 16:9 frame from their official trailer; 58 directors carry their IMDb portrait and signature films; the 14 seed cinephiles have editorial portraits. `npm run verify:images` checks all 390 image URLs (original + the CDN-sized variant the UI requests).
 - **Live search for any film or director**: `GET /api/cinema/search?q=…&type=movie|director` (see below). Pick a film that isn't in the catalog and it arrives with its real poster.
 - **30-second onboarding**: portrait upload (cropped to 4:5, downscaled, EXIF stripped), name, `@username`, age, city, Letterboxd link, bio; mode (**Date**, **Film Buddy**, **Both**); Four Favorites from live search; up to three directors with portraits; genres; hot take; last watched with half-star rating; Double Feature pick. Live card preview while you type, plus *Use a sample profile*.
-- **Swipe deck**: the card tracks the finger 1:1 (tilt follows your grip), releases into a velocity-seeded spring, and snaps home fast if you don't commit. The next card waits behind at `scale(0.95)`, dimmed, and rises as the top card leaves. Buttons and keys:
+- **Discover dossier**: the dossier tracks the pointer 1:1 horizontally, releases into a velocity-seeded spring, and snaps home fast if you don't commit; the next dossier is already decoded underneath. Action cells and keys:
 
   | Key     | Action                        |
   | ------- | ----------------------------- |
@@ -42,11 +42,11 @@ Open <http://localhost:3000>. No keys, no database: the app runs in demo mode wi
   | `↑`     | Double Feature invite (super) |
   | `Space` | Open the full profile         |
 
-- **Cards**: full-bleed portrait on top with name, age, city and mode set in Instrument Serif; a frosted `87% match` pill; the Four Favorites as real 2:3 posters (hover or tap for title, year and IMDb rating); directors; the hot take on a thin amber rule. The full profile opens as an editorial bottom sheet: bio, *Why you'd get along* with the per-dimension breakdown, directors with portraits, last watched `★★★★½`, Double Feature, top five.
-- **It's a Double Feature.** Both portraits, both Four Favorites, the score as type (never a ring), a first-date film suggestion, and a 1080×1350 share card drawn with the real portraits and posters.
+- **Full dossier**: a numbered, 1px-ruled sheet: bio, hot take, *Why you'd get along* with the overlap bars, Four Favorites, directors with portraits, last watched `★★★★½`, Double Feature invite, top five, genres / eras / atmosphere.
+- **It's a Double Feature.** Both portraits, a cobalt `87% MATCH` band (never a ring), both Four Favorites, a first-date film suggestion, and a 1080×1350 share card drawn in the same grid with the real portraits and posters.
 - **Matches & chat**: unread badges, icebreakers generated from your overlap, film cards with poster + year + director + IMDb rating, and a demo reply simulator.
 - **EN / TR**: English by default, one tap to Turkish. Seed content is bilingual.
-- **Responsive & native-feeling**: mobile-first with a frosted tab bar; side rail and a "Now showing" analysis panel on desktop. Safe areas, `dvh` units, 16px inputs on touch, hover gated to fine pointers, ≥44px touch targets, `prefers-reduced-motion` respected.
+- **Responsive & native-feeling**: bracket-tab top bar on desktop, a 3-cell tab bar on mobile. Safe areas, `dvh` units, 16px inputs on touch, hover gated to fine pointers, ≥44px touch targets, `prefers-reduced-motion` respected.
 
 ## Live cinema search
 
@@ -71,11 +71,11 @@ app/
   (app)/                  Discover, Matches, Profile share the app frame (rail + tab bar)
   api/cinema/search/      Live film & director search
 components/
-  discover/               SwipeCard, ProfileCard, ProfileDetail, CompatBreakdown, FilterSheet, MatchModal, DiscoverView
+  discover/               DiscoverView (swipe + action bar), Dossier, ProfileCard, ProfileDetail, FilterSheet, MatchModal
   onboarding/             OnboardingFlow, FilmPicker, DirectorPicker
   matches/                MatchList, ChatView
-  layout/                 Screen, BrowserOnly, AppFrame, AppNav, Splash, Footer, LanguageToggle
-  ui/                     Poster, Portrait, Sheet, StarInput, Icons (Phosphor), primitives
+  layout/                 Screen, BrowserOnly, AppFrame, AppNav (top bar + tab bar), Splash, Footer, LanguageToggle
+  ui/                     Poster + Still, Portrait, Sheet, FitText, StarInput, Icons, primitives
 lib/
   cinema/                 imdb.ts, tmdb.ts (pure parsers), catalog.ts (search + merge), search.ts (server, cached)
   images.ts               CDN-native sizing + next/image loaders
@@ -111,10 +111,14 @@ Diminishing returns keep one shared favorite meaningful without four being "4× 
 
 ## Design system
 
-- **Palette**: darkroom canvas `#0B0E11`, surface `#13181D`, parchment type `#F5F1E8`, secondary `#8E9BA8`, and one accent, cinema amber `#E8923A`. Hairlines are `rgba(255,255,255,0.07)`. 35mm grain sits on a fixed, pointer-events-none layer.
-- **Type**: Instrument Serif for display, Geist for UI, tabular numerals for every number.
-- **Rules**: no score rings, no box-in-box cards, no monogram avatars, no invented poster art. Missing photo → the person's #1 favorite poster; missing poster → a quiet title slate.
-- **Motion** (Emil Kowalski): `--ease-out: cubic-bezier(0.23,1,0.32,1)`, iOS sheet curve for drawers, 150–250ms UI, `scale(0.96)` press feedback, springs for gestures, transform/opacity only.
+MUBI × Swiss International Brutalist cinema. The approved plates live in [`docs/design-reference/`](docs/design-reference/) and [`CLAUDE.md`](CLAUDE.md) locks the rules.
+
+- **Surfaces**: flat matte `#090909` canvas, `#111111` / `#141414` cells, `1px solid #262626` architectural grid lines, `0px` corners. No gradients, glows, blur or shadows.
+- **One signal colour**: MUBI cobalt `#0038FF` as solid rectangles only (`87% MATCH`, `BUILD YOUR FOUR →`, `[ LIKE → ]`, the active-tab bar, `SHARED` tags).
+- **Three type tiers**: Barlow Condensed 800 uppercase for display (`MEETBOXD`, headlines, dossier names), Geist for body and quotes, Geist Mono uppercase (`#8A8A8E`, tabular) for every piece of metadata (`WONG KAR-WAI · 2000`, `01 /`, `[ DISCOVER · 14 ]`).
+- **Landing**: masthead, a headline measured to fill the full width on one line, a 1px-split showcase (portrait + `01 / NAME` bar + cobalt match block | four framed posters + quote + cobalt CTA), and a `NOW SCREENING` strip of real 16:9 trailer frames from IMDb.
+- **Discover**: on desktop a full-viewport two-column dossier (person | taste: Four Favorites with `SHARED` tags, hot take, flat overlap bars, grayscale auteur portraits, Double Feature invite) above a fixed 4-cell action bar `[ ← PASS ] [ ↑ DOUBLE FEATURE ] [ FULL DOSSIER ] [ LIKE → ]`; on mobile the same dossier scrolls vertically and swipes horizontally. The next dossier waits underneath, preloaded, and is revealed as the top one slides off (no tilt: a document leaving the desk).
+- **Motion** (Emil Kowalski): 1:1 drag tracking, velocity-seeded springs on release, ease-out `cubic-bezier(0.23,1,0.32,1)` at 140–340ms, grid cells darken on press instead of scaling, reduced motion respected.
 - Repo-local skills and agents in `.claude/` (see `CLAUDE.md`).
 
 ## Supabase
