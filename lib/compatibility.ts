@@ -183,12 +183,13 @@ export function computeCompatibility(me: Taste, them: Taste): Compatibility {
   }
 
   // Soft overlap: different films by the same director in each other's Four.
-  let softDirectorFilms = 0;
+  // Counted per director (not per film) so the score stays symmetric.
+  const softDirectors = new Set<string>();
   for (const mf of me.favorites) {
-    if (theirFavKeys.has(filmKey(mf))) continue;
-    if (them.favorites.some((tf) => sameDirector(tf.director, mf.director) && filmKey(tf) !== filmKey(mf))) softDirectorFilms++;
+    if (!mf.director || theirFavKeys.has(filmKey(mf))) continue;
+    if (them.favorites.some((tf) => !myFavKeys.has(filmKey(tf)) && sameDirector(tf.director, mf.director))) softDirectors.add(normalize(mf.director));
   }
-  filmSignal += Math.min(softDirectorFilms, 3) * 0.25;
+  filmSignal += Math.min(softDirectors.size, 3) * 0.25;
   const filmsScore = saturate(filmSignal, 0.5);
 
   // 2. Directors ------------------------------------------------------------

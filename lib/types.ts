@@ -44,6 +44,8 @@ export interface Film {
   /** Catalog slug (e.g. `in-the-mood-for-love`), `imdb-tt…` or `tmdb-<id>` for live results. */
   id: string;
   title: string;
+  /** Original-language title when it differs (e.g. `Kış Uykusu` for Winter Sleep). */
+  originalTitle?: string;
   year: number;
   /** Empty when the source doesn't know it yet (IMDb suggestions carry cast, not crew). */
   director: string;
@@ -92,6 +94,8 @@ export interface Profile {
   lastWatched?: RatedFilm;
   doubleFeature?: DoubleFeaturePick;
   topFive?: Film[];
+  /** Films they want to see next (Letterboxd watchlist), up to 8. */
+  watchlist?: Film[];
   eras?: EraId[];
   vibes?: VibeId[];
   /** Portrait photo URL (Unsplash CDN for seeds, a downscaled data URL for uploads). */

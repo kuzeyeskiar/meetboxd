@@ -9,7 +9,7 @@ import type { Film, Profile } from "@/lib/types";
 import { cn, filmKey, lt } from "@/lib/utils";
 import { Portrait } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
-import { FilmRating, filmCaption, Mono, Stars, Tag } from "../ui/primitives";
+import { captionLang, FilmRating, filmCaption, FilmTitle, Mono, Stars, Tag } from "../ui/primitives";
 import { DirectorTile, DoubleFeatureCell, NameBlock, OverlapCell, pad2 } from "./Dossier";
 import { PosterTile } from "./ProfileCard";
 
@@ -107,8 +107,12 @@ export function ProfileDetail({ profile, compat }: { profile: Profile; compat: C
               <span className="mono w-6">{pad2(i + 1)}</span>
               <Poster film={f} className="w-10" sizes="40px" />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[15px] text-paper">{f.title}</div>
-                <div className="mono mt-0.5 truncate text-[11px]">{filmCaption(f)}</div>
+                <div className="truncate text-[15px] text-paper">
+                  <FilmTitle film={f} />
+                </div>
+                <div lang={captionLang(f)} className="mono mt-0.5 truncate text-[11px]">
+                  {filmCaption(f)}
+                </div>
               </div>
               <FilmRating film={f} className="text-[11px] text-mist" />
             </li>
@@ -151,8 +155,12 @@ function FilmLine({ film, children }: { film: Film; children?: ReactNode }) {
     <div className="flex gap-4">
       <Poster film={film} className="w-16" sizes="64px" />
       <div className="min-w-0">
-        <p className="display text-[1.8rem] text-paper">{film.title}</p>
-        <p className="mono mt-1">{filmCaption(film)}</p>
+        <p className="display text-[1.8rem] text-paper">
+          <FilmTitle film={film} />
+        </p>
+        <p lang={captionLang(film)} className="mono mt-1">
+          {filmCaption(film)}
+        </p>
         {children && <div className="mt-2">{children}</div>}
       </div>
     </div>

@@ -1,4 +1,5 @@
 import type { EraId, GenreId, VibeId } from "@/lib/types";
+import { foldLetters } from "@/lib/utils";
 
 type Label = { en: string; tr: string };
 
@@ -57,7 +58,7 @@ export interface Director {
   name: string;
   /** IMDb name id, `nm…` */
   imdbId?: string;
-  /** Portrait photo (IMDb/Amazon or TMDB CDN). */
+  /** Portrait photo (IMDb/Amazon or TMDB CDN). Absent when IMDb has none: the UI shows the name alone. */
   photo?: string;
   /** Two or three signature films, "Title (Year)". */
   knownFor: string[];
@@ -128,17 +129,56 @@ const DIRECTOR_ROWS: [name: string, imdbId: string, photo: string, knownFor: str
   ["Sofia Coppola", "nm0001068", "MV5BMTcxODIwMDMzOF5BMl5BanBnXkFtZTgwMDE5MTU0MDE@._V1_.jpg", ["Lost in Translation (2003)","The Virgin Suicides (1999)","Marie Antoinette (2006)"]],
   ["Wes Anderson", "nm0027572", "MV5BMTY1MjgzODIwNF5BMl5BanBnXkFtZTcwNTM2NzExMw@@._V1_.jpg", ["The Grand Budapest Hotel (2014)","Moonrise Kingdom (2012)","The Royal Tenenbaums (2001)"]],
   ["Jonathan Demme", "nm0001129", "MV5BMTY1NzY0OTQ0OF5BMl5BanBnXkFtZTcwNDY1Njk5Mg@@._V1_.jpg", ["Stop Making Sense (1984)","The Silence of the Lambs (1991)","Something Wild (1986)"]],
+  // --- Turkish & world auteurs (IMDb name index, Dec 2026). Empty photo = IMDb has no portrait. ---
+  ["Zeki Demirkubuz", "nm0218547", "MV5BNTVkMTFjY2YtZTUwNi00NTU5LTliNTQtMDQ5MmIyYTc3NzI5XkEyXkFqcGc@._V1_.jpg", ["Innocence (1997)","Destiny (2006)","Third Page (1999)"]],
+  ["Yılmaz Güney & Şerif Gören", "nm0351566", "MV5BMzQzZGQ0NzgtYzk5YS00ZjYyLWFiNGYtZWY1MTZkZjM1NTFmXkEyXkFqcGc@._V1_.jpg", ["Yol (1982)","Umut (1970)","Sürü (1979)"]],
+  ["Fatih Akın", "nm0015359", "MV5BMjA3ODc0OTU4OF5BMl5BanBnXkFtZTcwMDYxODcyMQ@@._V1_.jpg", ["Head-On (2004)","The Edge of Heaven (2007)","Soul Kitchen (2009)"]],
+  ["Deniz Gamze Ergüven", "nm2197025", "MV5BMDYzODIwNDAtYzA5Yy00ZTIxLThlZDEtY2I4ZGUzNGEyMzc0XkEyXkFqcGc@._V1_.jpg", ["Mustang (2015)","Kings (2017)"]],
+  ["Emin Alper", "nm1625220", "MV5BNTU3MTE0OGUtYWNjYy00MmU5LWJjMDYtMGE3MDI3MzhlMGY0XkEyXkFqcGc@._V1_.jpg", ["Burning Days (2022)","Beyond the Hill (2012)","Frenzy (2015)"]],
+  ["Tolga Karaçelik", "nm3796645", "MV5BMTY1M2JmYmItMmI3Mi00MTUyLWEzOWUtNWI4ODBjOGMxMjM2XkEyXkFqcGc@._V1_CR245,1,511,767_.jpg", ["Butterflies (2018)","Ivy (2015)","Toll Booth (2010)"]],
+  ["Metin Erksan", "nm0259499", "MV5BYzYyZTY1OWEtNjczMC00ODAzLThlYWItZDMzY2QyNWIwMWMzXkEyXkFqcGc@._V1_.jpg", ["Dry Summer (1963)","Time to Love (1965)","Revenge of the Snakes (1962)"]],
+  ["Derviş Zaim", "nm0952077", "", ["Somersault in a Coffin (1996)","Waiting for Heaven (2006)","Dot (2008)"]],
+  ["Reha Erdem", "nm0258732", "MV5BMjEzMzc5MTQxNl5BMl5BanBnXkFtZTcwODQ5MTEzNQ@@._V1_.jpg", ["Kosmos (2010)","Times and Winds (2006)","Jîn (2013)"]],
+  ["Çağan Irmak", "nm1463981", "MV5BZjg4N2I1YmMtNTU5ZC00ZGZmLTkyMzAtZTY5ZTBiMWQwN2FlXkEyXkFqcGc@._V1_.jpg", ["My Father and My Son (2005)","The Messenger (2008)","Whisper If I Forget (2014)"]],
+  ["Semih Kaplanoğlu", "nm0969427", "MV5BMjU3ODIxMjU4M15BMl5BanBnXkFtZTcwMzIxMTIzNA@@._V1_.jpg", ["Honey (2010)","Milk (2008)","Egg (2007)"]],
+  ["Atıf Yılmaz", "nm0947998", "MV5BOWZlM2UxYmUtMWE1MC00NTk4LWIyZTMtYjNiMGRkMDQ5MTIwXkEyXkFqcGc@._V1_.jpg", ["The Girl with the Red Scarf (1977)","Mine (1982)","Hope Is a Song (1988)"]],
+  ["Lütfi Ömer Akad", "nm0015037", "MV5BNTE0ZWY1ZDktZDZlMi00YmVjLWJkZWItMGM5YTIyNzJjZGI3XkEyXkFqcGc@._V1_.jpg", ["My Licensed Love (1968)","The Bride (1973)","Hit the Whore (1949)"]],
+  ["Yavuz Turgul", "nm0877078", "MV5BMDI4Mzc2YTMtYTg3MS00YjZmLTg2NTQtZjNjOGM5NWQ1ZjlkXkEyXkFqcGc@._V1_.jpg", ["The Bandit (1996)","Mr. Muhsin (1987)","Gönül Yarası (2005)"]],
+  ["Alice Rohrwacher", "nm3114621", "MV5BMTg4Mzc2MTEwOV5BMl5BanBnXkFtZTgwOTM2NzI4MTE@._V1_.jpg", ["La Chimera (2023)","Happy as Lazzaro (2018)","The Wonders (2014)"]],
+  ["Justine Triet", "nm2630323", "MV5BMjI4NTIyNzg1MV5BMl5BanBnXkFtZTgwNDU0MzY5NzM@._V1_.jpg", ["Anatomy of a Fall (2023)","Sibyl (2019)","Age of Panic (2013)"]],
+  ["Ryusuke Hamaguchi", "nm3152327", "MV5BNWI5MmVkYjUtYzNjMC00NGMyLWIyMjctOGJiY2YwZDRkYjc5XkEyXkFqcGc@._V1_.jpg", ["Drive My Car (2021)","Wheel of Fortune and Fantasy (2021)","Evil Does Not Exist (2023)"]],
+  ["Joachim Trier", "nm1258686", "MV5BMTkxMjcxMDI5OF5BMl5BanBnXkFtZTYwMDYwMzU0._V1_.jpg", ["The Worst Person in the World (2021)","Oslo, August 31st (2011)","Sentimental Value (2025)"]],
+  ["Asghar Farhadi", "nm1410815", "MV5BMTM0NDE2Mzg4N15BMl5BanBnXkFtZTcwMDcxMjYyNw@@._V1_.jpg", ["A Separation (2011)","The Salesman (2016)","About Elly (2009)"]],
+  ["Mathieu Kassovitz", "nm0440913", "MV5BMzIwMzIzMzE3NF5BMl5BanBnXkFtZTYwNzcwODU1._V1_.jpg", ["La Haine (1995)","Café au lait (1993)","Assassin(s) (1997)"]],
+  ["Richard Linklater", "nm0000500", "MV5BMTQ0Mzc2NzY0Ml5BMl5BanBnXkFtZTcwOTI3OTI5MQ@@._V1_.jpg", ["Before Sunrise (1995)","Before Sunset (2004)","Boyhood (2014)"]],
+  ["Andrzej Żuławski", "nm0958558", "MV5BMjQyMTcxODExN15BMl5BanBnXkFtZTgwMTM4NTUwODE@._V1_.jpg", ["Possession (1981)","That Most Important Thing: Love (1975)","On the Silver Globe (1988)"]],
+  ["Sion Sono", "nm0814469", "MV5BMTUzNjU3MTA2MV5BMl5BanBnXkFtZTgwMDk0NjM2ODE@._V1_.jpg", ["Love Exposure (2008)","Cold Fish (2010)","Suicide Club (2001)"]],
+  ["Béla Tarr", "nm0850601", "MV5BZTk0ZTAwOWEtMjllNi00YjY0LTk0ZmYtYzI3ZDYxYjNjZDdmXkEyXkFqcGc@._V1_.jpg", ["Sátántangó (1994)","The Turin Horse (2011)","Werckmeister Harmonies (2000)"]],
+  ["Jacques Tati", "nm0004244", "MV5BMTQxOTY4NjQ3M15BMl5BanBnXkFtZTcwMDI0NTU5Ng@@._V1_.jpg", ["Playtime (1967)","Mon Oncle (1958)","Monsieur Hulot's Holiday (1953)"]],
+  ["Fritz Lang", "nm0000485", "MV5BNzU2ODY0NzkwNF5BMl5BanBnXkFtZTgwNDI0MTE5MTE@._V1_.jpg", ["M (1931)","Metropolis (1927)","The Big Heat (1953)"]],
+  ["Jim Jarmusch", "nm0000464", "MV5BMTc5ODE0MzI5NF5BMl5BanBnXkFtZTgwMzY0MTU4OTE@._V1_.jpg", ["Paterson (2016)","Only Lovers Left Alive (2013)","Stranger Than Paradise (1984)"]],
+  ["Paul Thomas Anderson", "nm0000759", "MV5BMTQwNjc5NjY2NV5BMl5BanBnXkFtZTcwNDIxMzg1MQ@@._V1_.jpg", ["Phantom Thread (2017)","There Will Be Blood (2007)","Punch-Drunk Love (2002)"]],
+  ["Luca Guadagnino", "nm0345174", "MV5BNjE5MzI5NTcyN15BMl5BanBnXkFtZTcwNDc4MDg1Mw@@._V1_.jpg", ["Call Me by Your Name (2017)","Suspiria (2018)","Challengers (2024)"]],
+  ["Todd Haynes", "nm0001331", "MV5BOTQ5Njk0MDU1MF5BMl5BanBnXkFtZTcwMTQ1MzA2MQ@@._V1_.jpg", ["Carol (2015)","Far from Heaven (2002)","May December (2023)"]],
+  ["Leos Carax", "nm0136021", "MV5BMTQ5MDM3NDIxOF5BMl5BanBnXkFtZTcwOTEyNzA4Nw@@._V1_.jpg", ["Holy Motors (2012)","The Lovers on the Bridge (1991)","Annette (2021)"]],
+  ["Hirokazu Kore-eda", "nm0466153", "MV5BNjc3NDY4MzgzMV5BMl5BanBnXkFtZTcwNDI5NTc1OQ@@._V1_.jpg", ["Shoplifters (2018)","Still Walking (2008)","After Life (1998)"]],
+  ["Krzysztof Kieślowski", "nm0001425", "MV5BNzgyMjE0MDk5MF5BMl5BanBnXkFtZTcwNjcwNDg3Mw@@._V1_.jpg", ["Three Colours: Blue (1993)","The Double Life of Véronique (1991)","Dekalog (1989)"]],
+  ["Giuseppe Tornatore", "nm0868153", "MV5BMjIwNTY2MTA5MF5BMl5BanBnXkFtZTcwNjY3ODg5Mg@@._V1_.jpg", ["Cinema Paradiso (1988)","Malèna (2000)","The Legend of 1900 (1998)"]],
+  ["Michael Haneke", "nm0359734", "MV5BMTgxMjc2NTc5M15BMl5BanBnXkFtZTYwNTMxMjE3._V1_.jpg", ["Caché (2005)","Amour (2012)","The White Ribbon (2009)"]],
+  ["Andrey Zvyagintsev", "nm1168657", "MV5BMTY0ODUwODU0MV5BMl5BanBnXkFtZTgwOTU2OTQ0MjI@._V1_.jpg", ["Leviathan (2014)","Loveless (2017)","The Return (2003)"]],
+  ["Maren Ade", "nm0011752", "MV5BMTA0Njg0MDE0MDheQTJeQWpwZ15BbWU4MDMzOTgwOTgx._V1_.jpg", ["Toni Erdmann (2016)","Everyone Else (2009)","The Forest for the Trees (2003)"]],
+  ["Julia Ducournau", "nm4469445", "MV5BMTAxNjgzOTg1NzZeQTJeQWpwZ15BbWU4MDA4MTY1MzEy._V1_.jpg", ["Raw (2016)","Titane (2021)","Alpha (2025)"]],
 ];
 
 export const DIRECTORS: Director[] = DIRECTOR_ROWS.map(([name, imdbId, photo, knownFor]) => ({
   name,
   imdbId,
-  photo: `https://m.media-amazon.com/images/M/${photo}`,
+  photo: photo ? `https://m.media-amazon.com/images/M/${photo}` : undefined,
   knownFor,
 }));
 
 const directorKey = (name: string) =>
-  name
+  foldLetters(name)
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()

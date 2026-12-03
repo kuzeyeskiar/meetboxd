@@ -11,13 +11,14 @@ import { useMediaQuery } from "@/lib/hooks";
 import { useI18n } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Profile } from "@/lib/types";
+import { cityLabel, upper } from "@/lib/locale-text";
 import { lt } from "@/lib/utils";
 import { Disclaimer } from "../layout/Footer";
 import { LanguageToggle } from "../layout/LanguageToggle";
 import { FitText } from "../ui/FitText";
 import { Portrait } from "../ui/Portrait";
 import { Poster, Still } from "../ui/Poster";
-import { buttonClass, filmCaption, Logo, MatchBlock } from "../ui/primitives";
+import { buttonClass, captionLang, filmCaption, Logo, MatchBlock, PersonName } from "../ui/primitives";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const FEATURED = SEED_PROFILES.find((p) => p.id === "defne")!;
@@ -32,7 +33,7 @@ export function Landing() {
   const { t, locale } = useI18n();
   const { profile } = useStore();
   const href = profile ? "/discover" : "/onboarding";
-  const city = (profile?.city || "Istanbul").toLocaleUpperCase(locale === "tr" ? "tr" : "en");
+  const city = upper(cityLabel(profile?.city || "Istanbul", locale), locale);
   const score = useMemo(() => computeCompatibility(profile ?? SAMPLE_VIEWER, FEATURED).score, [profile]);
   const quote = lt(FEATURED.hotTake, locale).split(/(?<=[.!?])\s/)[0];
   const sm = useMediaQuery("(min-width: 640px)");
@@ -70,7 +71,7 @@ export function Landing() {
           </div>
           <div className="mt-4 flex h-11 items-stretch border border-line">
             <p className="flex min-w-0 flex-1 items-center truncate px-3 font-mono text-[12px] tracking-[0.06em] text-paper uppercase sm:text-[13px]">
-              01 / {FEATURED.displayName}, {FEATURED.age} · {FEATURED.city}
+              01 / <PersonName name={FEATURED.displayName} />, {FEATURED.age} · {city}
             </p>
             <MatchBlock score={score} className="h-auto" />
           </div>
@@ -88,7 +89,7 @@ export function Landing() {
                 <div className="border border-line p-[3px]">
                   <Poster film={f} sizes="(min-width: 1024px) 13vw, 23vw" preload />
                 </div>
-                <p className="mono mt-2.5 truncate text-[10px] sm:text-[12px]" title={`${f.title} (${f.year})`}>
+                <p lang={captionLang(f)} className="mono mt-2.5 truncate text-[10px] sm:text-[12px]" title={`${f.title} (${f.year})`}>
                   {filmCaption(f)}
                 </p>
               </li>

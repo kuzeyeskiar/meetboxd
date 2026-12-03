@@ -28,6 +28,7 @@ function checks(): Check[] {
     }
   }
   for (const d of DIRECTORS) {
+    if (!d.photo) continue; // IMDb has no portrait: the UI shows the name alone
     out.push({ label: `director · ${d.name}`, url: d.photo! });
     out.push({ label: `director@96 · ${d.name}`, url: sizedImage(d.photo!, 96, { ratio: 1.25 }) });
   }

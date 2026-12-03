@@ -5,7 +5,8 @@ import { film } from "./films";
 const portrait = (id: string) => `https://images.unsplash.com/photo-${id}`;
 
 /**
- * Fourteen seed cinephiles so Discover is never empty.
+ * Twenty-four seed cinephiles across Istanbul, Ankara and Izmir (plus visiting
+ * festival people and expats) so Discover and the city filter feel alive.
  * Content is bilingual; persona lines drive the demo chat simulator.
  */
 export const SEED_PROFILES: Profile[] = [
@@ -24,6 +25,7 @@ export const SEED_PROFILES: Profile[] = [
     },
     favorites: [film("in-the-mood-for-love"), film("paris-texas"), film("portrait-of-a-lady-on-fire"), film("yi-yi")],
     topFive: [film("in-the-mood-for-love"), film("paris-texas"), film("portrait-of-a-lady-on-fire"), film("yi-yi"), film("chungking-express")],
+    watchlist: [film("happy-together"), film("perfect-days"), film("about-dry-grasses"), film("petite-maman")],
     directors: ["Wong Kar-wai", "Céline Sciamma", "Edward Yang"],
     genres: ["romance", "drama"],
     hotTake: {
@@ -61,6 +63,7 @@ export const SEED_PROFILES: Profile[] = [
     },
     favorites: [film("stalker"), film("2001-a-space-odyssey"), film("blade-runner"), film("arrival")],
     topFive: [film("stalker"), film("2001-a-space-odyssey"), film("blade-runner"), film("arrival"), film("solaris")],
+    watchlist: [film("satantango"), film("the-turin-horse"), film("paprika")],
     directors: ["Andrei Tarkovsky", "Stanley Kubrick", "Denis Villeneuve"],
     genres: ["scifi", "drama", "thriller"],
     hotTake: {
@@ -98,6 +101,7 @@ export const SEED_PROFILES: Profile[] = [
     },
     favorites: [film("hereditary"), film("the-shining"), film("suspiria"), film("the-witch")],
     topFive: [film("hereditary"), film("the-shining"), film("suspiria"), film("the-witch"), film("the-thing")],
+    watchlist: [film("possession"), film("raw"), film("pulse"), film("eraserhead")],
     directors: ["Ari Aster", "Dario Argento", "Robert Eggers"],
     genres: ["horror", "fantasy", "thriller"],
     hotTake: {
@@ -135,6 +139,7 @@ export const SEED_PROFILES: Profile[] = [
     },
     favorites: [film("burning"), film("the-handmaiden"), film("memories-of-murder"), film("a-brighter-summer-day")],
     topFive: [film("burning"), film("the-handmaiden"), film("memories-of-murder"), film("a-brighter-summer-day"), film("in-the-mood-for-love")],
+    watchlist: [film("decision-to-leave"), film("poetry"), film("mother"), film("burning-days")],
     directors: ["Lee Chang-dong", "Bong Joon-ho", "Park Chan-wook"],
     genres: ["mystery", "thriller", "drama"],
     hotTake: {
@@ -172,6 +177,7 @@ export const SEED_PROFILES: Profile[] = [
     },
     favorites: [film("breathless"), film("cleo-from-5-to-7"), film("pierrot-le-fou"), film("the-umbrellas-of-cherbourg")],
     topFive: [film("cleo-from-5-to-7"), film("breathless"), film("pierrot-le-fou"), film("the-umbrellas-of-cherbourg"), film("the-400-blows")],
+    watchlist: [film("vagabond"), film("day-for-night"), film("playtime"), film("anatomy-of-a-fall")],
     directors: ["Agnès Varda", "Jean-Luc Godard", "Jacques Demy"],
     genres: ["drama", "romance", "musical"],
     hotTake: {
@@ -209,6 +215,7 @@ export const SEED_PROFILES: Profile[] = [
     },
     favorites: [film("perfect-blue"), film("akira"), film("ghost-in-the-shell"), film("spirited-away")],
     topFive: [film("perfect-blue"), film("akira"), film("ghost-in-the-shell"), film("spirited-away"), film("millennium-actress")],
+    watchlist: [film("paprika"), film("love-exposure"), film("drive-my-car")],
     directors: ["Satoshi Kon", "Hayao Miyazaki", "Mamoru Oshii"],
     genres: ["animation", "scifi", "thriller"],
     hotTake: {
@@ -246,6 +253,7 @@ export const SEED_PROFILES: Profile[] = [
     },
     favorites: [film("vertigo"), film("sunset-boulevard"), film("casablanca"), film("the-red-shoes")],
     topFive: [film("vertigo"), film("sunset-boulevard"), film("casablanca"), film("the-red-shoes"), film("rear-window")],
+    watchlist: [film("the-apartment"), film("sunrise"), film("m"), film("wild-strawberries")],
     directors: ["Alfred Hitchcock", "Billy Wilder", "Michael Powell & Emeric Pressburger"],
     genres: ["mystery", "romance", "musical"],
     hotTake: {
@@ -283,6 +291,7 @@ export const SEED_PROFILES: Profile[] = [
     },
     favorites: [film("aftersun"), film("moonlight"), film("past-lives"), film("lady-bird")],
     topFive: [film("aftersun"), film("moonlight"), film("past-lives"), film("lady-bird"), film("portrait-of-a-lady-on-fire")],
+    watchlist: [film("the-worst-person-in-the-world"), film("before-sunrise"), film("mustang"), film("perfect-days")],
     directors: ["Charlotte Wells", "Barry Jenkins", "Greta Gerwig"],
     genres: ["drama", "romance", "comedy"],
     hotTake: {
@@ -320,6 +329,7 @@ export const SEED_PROFILES: Profile[] = [
     },
     favorites: [film("mulholland-drive"), film("blue-velvet"), film("the-thing"), film("uncut-gems")],
     topFive: [film("mulholland-drive"), film("blue-velvet"), film("the-thing"), film("uncut-gems"), film("psycho")],
+    watchlist: [film("eraserhead"), film("possession"), film("la-haine")],
     directors: ["David Lynch", "John Carpenter", "Josh & Benny Safdie"],
     genres: ["mystery", "thriller", "horror", "crime"],
     hotTake: {
@@ -357,6 +367,7 @@ export const SEED_PROFILES: Profile[] = [
     },
     favorites: [film("winter-sleep"), film("once-upon-a-time-in-anatolia"), film("jeanne-dielman"), film("close-up")],
     topFive: [film("winter-sleep"), film("once-upon-a-time-in-anatolia"), film("jeanne-dielman"), film("close-up"), film("tokyo-story")],
+    watchlist: [film("about-dry-grasses"), film("taste-of-cherry"), film("satantango"), film("the-wild-pear-tree")],
     directors: ["Nuri Bilge Ceylan", "Abbas Kiarostami", "Chantal Akerman"],
     genres: ["drama", "documentary", "experimental"],
     hotTake: {
@@ -394,6 +405,7 @@ export const SEED_PROFILES: Profile[] = [
     },
     favorites: [film("persona"), film("the-seventh-seal"), film("8-and-a-half"), film("mirror")],
     topFive: [film("persona"), film("the-seventh-seal"), film("8-and-a-half"), film("mirror"), film("stalker")],
+    watchlist: [film("wild-strawberries"), film("three-colours-blue"), film("the-turin-horse")],
     directors: ["Ingmar Bergman", "Federico Fellini", "Andrei Tarkovsky"],
     genres: ["drama", "experimental", "fantasy"],
     hotTake: {
@@ -431,6 +443,7 @@ export const SEED_PROFILES: Profile[] = [
     },
     favorites: [film("amelie"), film("eternal-sunshine"), film("the-grand-budapest-hotel"), film("singin-in-the-rain")],
     topFive: [film("amelie"), film("eternal-sunshine"), film("the-grand-budapest-hotel"), film("singin-in-the-rain"), film("lost-in-translation")],
+    watchlist: [film("petite-maman"), film("playtime"), film("before-sunrise"), film("paterson")],
     directors: ["Michel Gondry", "Wes Anderson", "Jacques Demy"],
     genres: ["romance", "comedy", "musical"],
     hotTake: {
@@ -468,6 +481,7 @@ export const SEED_PROFILES: Profile[] = [
     },
     favorites: [film("seven-samurai"), film("once-upon-a-time-in-the-west"), film("rashomon"), film("memories-of-murder")],
     topFive: [film("seven-samurai"), film("once-upon-a-time-in-the-west"), film("rashomon"), film("memories-of-murder"), film("parasite")],
+    watchlist: [film("ikiru"), film("yol"), film("the-bandit"), film("decision-to-leave")],
     directors: ["Akira Kurosawa", "Sergio Leone", "Bong Joon-ho"],
     genres: ["western", "war", "crime", "drama"],
     hotTake: {
@@ -505,6 +519,7 @@ export const SEED_PROFILES: Profile[] = [
     },
     favorites: [film("cure"), film("tokyo-story"), film("nosferatu"), film("under-the-skin")],
     topFive: [film("cure"), film("tokyo-story"), film("nosferatu"), film("under-the-skin"), film("perfect-blue")],
+    watchlist: [film("pulse"), film("late-spring"), film("still-walking"), film("the-zone-of-interest")],
     directors: ["Kiyoshi Kurosawa", "Yasujirō Ozu", "Jonathan Glazer"],
     genres: ["horror", "drama", "scifi"],
     hotTake: {
@@ -527,6 +542,386 @@ export const SEED_PROFILES: Profile[] = [
       },
     },
   },
+  {
+    id: "elif",
+    displayName: "Elif Şahin",
+    username: "elifsahin.frames",
+    letterboxd: "elifframes",
+    age: 26,
+    city: "Istanbul",
+    mode: "date",
+    photo: portrait("1544005313-94ddf0286df2"),
+    bio: {
+      en: "Subtitle translator in Cihangir. I spend my days deciding how a Ceylan silence should read in English. Looking for someone who argues with me on the ferry home.",
+      tr: "Cihangir'de altyazı çevirmeniyim. Günlerim bir Ceylan sessizliğinin İngilizcede nasıl okunacağına karar vermekle geçiyor. Eve dönüş vapurunda benimle tartışacak birini arıyorum.",
+    },
+    favorites: [film("distant"), film("head-on"), film("before-sunset"), film("the-worst-person-in-the-world")],
+    topFive: [film("distant"), film("head-on"), film("before-sunset"), film("the-worst-person-in-the-world"), film("climates")],
+    watchlist: [film("about-dry-grasses"), film("la-chimera"), film("oslo-august-31st"), film("before-midnight")],
+    directors: ["Nuri Bilge Ceylan", "Fatih Akın", "Richard Linklater"],
+    genres: ["drama", "romance"],
+    hotTake: {
+      en: "Distant is a comedy. A very, very dry one. Fight me.",
+      tr: "Uzak bir komedi. Çok ama çok kuru bir komedi. Kavga edelim.",
+    },
+    lastWatched: { film: film("the-wild-pear-tree"), rating: 4.5 },
+    doubleFeature: {
+      film: film("before-sunrise"),
+      note: { en: "Then we walk until the last ferry leaves.", tr: "Sonra son vapur kalkana kadar yürürüz." },
+    },
+    eras: ["millennium", "contemporary"],
+    vibes: ["melancholy", "romantic"],
+    createdAt: "2026-11-04T19:00:00.000Z",
+    persona: {
+      warmth: 0.75,
+      lines: {
+        en: ["The bus ending of Head-On wrecks me every single time.", "Moda or Kadıköy for a post-film drink? This is a compatibility test.", "Atlas 1948 is showing Distant on 35mm next month, by the way…"],
+        tr: ["Duvara Karşı'nın otobüs finali beni her seferinde mahvediyor.", "Film sonrası içki için Moda mı, Kadıköy mü? Bu bir uyumluluk testi.", "Bu arada Atlas 1948'de gelecek ay 35mm Uzak gösterimi var…"],
+      },
+    },
+  },
+  {
+    id: "kerem",
+    displayName: "Kerem Aksoy",
+    username: "yesilcamkerem",
+    letterboxd: "yesilcamkerem",
+    age: 34,
+    city: "Ankara",
+    mode: "buddy",
+    photo: portrait("1545167622-3a6ac756afa4"),
+    bio: {
+      en: "Digitising Yeşilçam reels at a university archive in Ankara. I can tell you which print of Dry Summer is missing ninety seconds.",
+      tr: "Ankara'da bir üniversite arşivinde Yeşilçam makaralarını dijitalleştiriyorum. Susuz Yaz'ın hangi kopyasında doksan saniyenin eksik olduğunu söyleyebilirim.",
+    },
+    favorites: [film("yol"), film("dry-summer"), film("the-girl-with-the-red-scarf"), film("my-licensed-love")],
+    topFive: [film("yol"), film("dry-summer"), film("the-girl-with-the-red-scarf"), film("my-licensed-love"), film("time-to-love")],
+    watchlist: [film("innocence"), film("somersault-in-a-coffin"), film("ikiru")],
+    directors: ["Metin Erksan", "Yılmaz Güney & Şerif Gören", "Atıf Yılmaz"],
+    genres: ["drama", "romance"],
+    hotTake: {
+      en: "Yeşilçam melodrama did more with one crash zoom than most streaming series do in eight episodes.",
+      tr: "Yeşilçam melodramı tek bir hızlı zoom'la, çoğu dizinin sekiz bölümde yaptığından fazlasını yaptı.",
+    },
+    lastWatched: { film: film("time-to-love"), rating: 5 },
+    doubleFeature: {
+      film: film("dry-summer"),
+      note: { en: "Restored print at the Ankara Cinema Association. I'll bring simit.", tr: "Ankara Sinema Derneği'nde restore kopya. Simitler benden." },
+    },
+    eras: ["newwaves", "classic"],
+    vibes: ["melancholy", "romantic"],
+    createdAt: "2026-10-28T19:00:00.000Z",
+    persona: {
+      warmth: 0.55,
+      lines: {
+        en: ["Türkan Şoray's close-ups in Vesikalı Yarim are a masterclass in stillness.", "Have you ever seen a Yeşilçam film from an actual 35mm print? It changes everything.", "Time to Love is the most romantic film ever made about loving a picture instead of a person."],
+        tr: ["Vesikalı Yarim'deki Türkan Şoray yakın planları durgunlukta bir ustalık dersi.", "Hiç bir Yeşilçam filmini gerçek 35mm kopyadan izledin mi? Her şeyi değiştiriyor.", "Sevmek Zamanı, bir insan yerine bir resmi sevmek üzerine çekilmiş en romantik film."],
+      },
+    },
+  },
+  {
+    id: "ece",
+    displayName: "Ece Yalçın",
+    username: "ece.afterdark",
+    letterboxd: "eceafterdark",
+    age: 29,
+    city: "Izmir",
+    mode: "both",
+    photo: portrait("1607746882042-944635dfe10e"),
+    bio: {
+      en: "VFX compositor in Alsancak. I paint blood out of shots for a living and back in for fun. Midnight screenings or nothing.",
+      tr: "Alsancak'ta VFX kompozitörüyüm. İşim gereği planlardan kanı siliyorum, keyfim için geri ekliyorum. Ya gece yarısı gösterimi ya hiç.",
+    },
+    favorites: [film("possession"), film("raw"), film("cure"), film("burning-days")],
+    topFive: [film("possession"), film("raw"), film("cure"), film("burning-days"), film("hereditary")],
+    watchlist: [film("pulse"), film("eraserhead"), film("frenzy"), film("the-thing")],
+    directors: ["Andrzej Żuławski", "Julia Ducournau", "Kiyoshi Kurosawa"],
+    genres: ["horror", "thriller", "drama"],
+    hotTake: {
+      en: "The subway scene in Possession is the greatest piece of acting ever filmed, and it isn't close.",
+      tr: "Possession'daki metro sahnesi bugüne kadar çekilmiş en büyük oyunculuk ve yakınında bile bir şey yok.",
+    },
+    lastWatched: { film: film("the-witch"), rating: 4 },
+    doubleFeature: {
+      film: film("pulse"),
+      note: { en: "Lights off, phones face down. Then we talk about loneliness until 3am.", tr: "Işıklar kapalı, telefonlar ters. Sonra sabah üçe kadar yalnızlık üzerine konuşuruz." },
+    },
+    eras: ["eighties", "contemporary"],
+    vibes: ["unsettling", "neon"],
+    createdAt: "2026-11-11T19:00:00.000Z",
+    persona: {
+      warmth: 0.7,
+      lines: {
+        en: ["Burning Days is the best Turkish thriller in years. That town has secrets in the water.", "Raw made me vegetarian for exactly eleven days.", "Izmir needs a midnight horror club. I'm starting one. Want in?"],
+        tr: ["Kurak Günler yılların en iyi Türk gerilimi. O kasabanın suyunda sırlar var.", "Raw yüzünden tam on bir gün vejetaryen oldum.", "İzmir'in bir gece yarısı korku kulübüne ihtiyacı var. Ben kuruyorum, var mısın?"],
+      },
+    },
+  },
+  {
+    id: "haluk",
+    displayName: "Haluk Erim",
+    username: "longtake_haluk",
+    letterboxd: "longtakehaluk",
+    age: 45,
+    city: "Istanbul",
+    mode: "buddy",
+    photo: portrait("1504257432389-52343af06ae3"),
+    bio: {
+      en: "Critic for a print film magazine that refuses to die. Sat through Sátántangó four times, twice on purpose. I bring the thermos.",
+      tr: "Ölmeyi reddeden bir basılı sinema dergisinde eleştirmenim. Sátántangó'yu dört kez izledim, ikisi bilerek. Termosu ben getiririm.",
+    },
+    favorites: [film("satantango"), film("stalker"), film("ikiru"), film("the-turin-horse")],
+    topFive: [film("satantango"), film("stalker"), film("ikiru"), film("the-turin-horse"), film("mirror")],
+    watchlist: [film("late-spring"), film("sunrise"), film("m"), film("jeanne-dielman")],
+    directors: ["Béla Tarr", "Andrei Tarkovsky", "Akira Kurosawa"],
+    genres: ["drama", "experimental"],
+    hotTake: {
+      en: "A film is never slow. You're just in a hurry.",
+      tr: "Film asla yavaş değildir. Sen acelecisin.",
+    },
+    lastWatched: { film: film("winter-sleep"), rating: 5 },
+    doubleFeature: {
+      film: film("seven-samurai"),
+      note: { en: "A 207-minute first meeting. Survive the rain and we're friends for life.", tr: "207 dakikalık bir ilk buluşma. Yağmurdan sağ çıkarsan ömürlük dostuz." },
+    },
+    eras: ["newwaves", "eighties", "classic"],
+    vibes: ["slow", "cerebral"],
+    createdAt: "2026-09-30T19:00:00.000Z",
+    persona: {
+      warmth: 0.45,
+      lines: {
+        en: ["The opening shot of Sátántangó is eight minutes of cows. It is perfect.", "The second half of Ikiru is the best argument against bureaucracy ever filmed.", "Which do you prefer: Tarkovsky's water or Tarr's mud?"],
+        tr: ["Sátántangó'nun açılış planı sekiz dakikalık inekler. Kusursuz.", "Yaşamak'ın ikinci yarısı bürokrasiye karşı çekilmiş en iyi argüman.", "Hangisini tercih edersin: Tarkovski'nin suyu mu, Tarr'ın çamuru mu?"],
+      },
+    },
+  },
+  {
+    id: "linh",
+    displayName: "Linh Trần",
+    username: "linh.reels",
+    letterboxd: "linhreels",
+    age: 27,
+    city: "Istanbul",
+    mode: "date",
+    photo: portrait("1569913486515-b74bf7751574"),
+    bio: {
+      en: "Hanoi → Istanbul. Master's in urban sociology at Boğaziçi, minor obsession with trains in Japanese films. Teach me Turkish swear words for bad endings.",
+      tr: "Hanoi → İstanbul. Boğaziçi'nde kentsel sosyoloji yüksek lisansı, Japon filmlerindeki trenlere küçük bir takıntı. Kötü finaller için bana Türkçe küfürler öğret.",
+    },
+    favorites: [film("happy-together"), film("drive-my-car"), film("still-walking"), film("shoplifters")],
+    topFive: [film("happy-together"), film("drive-my-car"), film("still-walking"), film("shoplifters"), film("in-the-mood-for-love")],
+    watchlist: [film("wheel-of-fortune-and-fantasy"), film("perfect-days"), film("yi-yi"), film("distant")],
+    directors: ["Wong Kar-wai", "Ryusuke Hamaguchi", "Hirokazu Kore-eda"],
+    genres: ["drama", "romance"],
+    hotTake: {
+      en: "Every great family film is secretly about who does the dishes.",
+      tr: "Her büyük aile filmi gizlice bulaşıkları kimin yıkadığıyla ilgilidir.",
+    },
+    lastWatched: { film: film("past-lives"), rating: 4.5 },
+    doubleFeature: {
+      film: film("chungking-express"),
+      note: { en: "Tinned pineapple, a late-night snack bar, then the Bosphorus.", tr: "Ananas konservesi, gece yarısı büfesi, sonra Boğaz." },
+    },
+    eras: ["eighties", "contemporary"],
+    vibes: ["romantic", "melancholy"],
+    createdAt: "2026-11-15T19:00:00.000Z",
+    persona: {
+      warmth: 0.8,
+      lines: {
+        en: ["The car in Drive My Car is basically a confessional on wheels.", "Kore-eda makes me call my mother. Every single time.", "Have you seen the Iguazu Falls shot from Happy Together on a big screen? I'd cross a continent for it."],
+        tr: ["Drive My Car'daki araba aslında tekerlekli bir günah çıkarma odası.", "Kore-eda bana her seferinde annemi aratıyor.", "Happy Together'daki Iguazu Şelalesi planını büyük perdede gördün mü? Onun için kıta aşarım."],
+      },
+    },
+  },
+  {
+    id: "emre",
+    displayName: "Emre Güneş",
+    username: "emre.goldenhour",
+    letterboxd: "emregoldenhour",
+    age: 32,
+    city: "Izmir",
+    mode: "both",
+    photo: portrait("1534308143481-c55f00be8bd7"),
+    bio: {
+      en: "Cinematographer, mostly commercials, secretly saving up for a 16mm feature. Will drive to Urla for the light alone.",
+      tr: "Görüntü yönetmeniyim, çoğunlukla reklam; gizlice 16mm bir uzun metraj için para biriktiriyorum. Sırf ışık için Urla'ya kadar sürerim.",
+    },
+    favorites: [film("paris-texas"), film("perfect-days"), film("paterson"), film("the-wild-pear-tree")],
+    topFive: [film("paris-texas"), film("perfect-days"), film("paterson"), film("the-wild-pear-tree"), film("wings-of-desire")],
+    watchlist: [film("about-dry-grasses"), film("kosmos"), film("oslo-august-31st"), film("la-chimera")],
+    directors: ["Wim Wenders", "Jim Jarmusch", "Nuri Bilge Ceylan"],
+    genres: ["drama"],
+    hotTake: {
+      en: "Golden hour is overrated. Give me flat overcast light and a patient actor.",
+      tr: "Altın saat abartılıyor. Bana kapalı, düz bir ışık ve sabırlı bir oyuncu verin.",
+    },
+    lastWatched: { film: film("distant"), rating: 4.5 },
+    doubleFeature: {
+      film: film("drive-my-car"),
+      note: { en: "Three hours, a red Saab, and a long drive home to talk about it.", tr: "Üç saat, kırmızı bir Saab ve üzerine konuşmak için eve uzun bir yol." },
+    },
+    eras: ["eighties", "contemporary"],
+    vibes: ["slow", "melancholy"],
+    createdAt: "2026-10-17T19:00:00.000Z",
+    persona: {
+      warmth: 0.65,
+      lines: {
+        en: ["Robby Müller's colour in Paris, Texas is the reason I became a DP.", "Hirayama's tree photos in Perfect Days: I have a whole folder of my own.", "Ever done a film walk? Watch something, then walk until you agree on it."],
+        tr: ["Paris, Texas'taki Robby Müller renkleri görüntü yönetmeni olma sebebim.", "Perfect Days'teki Hirayama'nın ağaç fotoğrafları: Benim de koca bir klasörüm var.", "Hiç film yürüyüşü yaptın mı? Bir şey izle, sonra üzerinde anlaşana kadar yürü."],
+      },
+    },
+  },
+  {
+    id: "selim",
+    displayName: "Selim Bulut",
+    username: "selimcuts",
+    letterboxd: "selimcuts",
+    age: 30,
+    city: "Istanbul",
+    mode: "buddy",
+    photo: portrait("1521119989659-a83eee488004"),
+    bio: {
+      en: "Music-video director from Tarlabaşı. I cut to the beat and judge films by their needle drops. Always down for a 1am screening in Kadıköy.",
+      tr: "Tarlabaşı'ndan klip yönetmeniyim. Ritme göre keserim, filmleri şarkı seçimlerine göre yargılarım. Kadıköy'de gece birde gösterime her zaman varım.",
+    },
+    favorites: [film("la-haine"), film("chungking-express"), film("uncut-gems"), film("holy-motors")],
+    topFive: [film("la-haine"), film("chungking-express"), film("uncut-gems"), film("holy-motors"), film("somersault-in-a-coffin")],
+    watchlist: [film("love-exposure"), film("possession"), film("the-bandit"), film("kosmos")],
+    directors: ["Mathieu Kassovitz", "Wong Kar-wai", "Josh & Benny Safdie"],
+    genres: ["crime", "drama", "thriller"],
+    hotTake: {
+      en: "The accordion interlude in Holy Motors is the best music video ever made.",
+      tr: "Holy Motors'taki akordeon arası şimdiye kadar çekilmiş en iyi müzik klibi.",
+    },
+    lastWatched: { film: film("mother"), rating: 4 },
+    doubleFeature: {
+      film: film("fallen-angels"),
+      note: { en: "Neon, a motorbike, and no talking until the credits.", tr: "Neon, bir motosiklet ve jeneriğe kadar tek kelime yok." },
+    },
+    eras: ["eighties", "millennium", "contemporary"],
+    vibes: ["neon", "maximalist"],
+    createdAt: "2026-11-01T19:00:00.000Z",
+    persona: {
+      warmth: 0.6,
+      lines: {
+        en: ["\"So far so good.\" I said it to myself before every exam.", "The Uncut Gems score feels like a panic attack, in the best way.", "Somersault in a Coffin is the most Istanbul film ever made. Bosphorus, cold, broke, free."],
+        tr: ["\"Şimdiye kadar her şey yolunda.\" Her sınavdan önce kendime söyledim.", "Uncut Gems'in müziği en güzel anlamda bir panik atak gibi.", "Tabutta Rövaşata çekilmiş en İstanbul film. Boğaz, soğuk, beş parasız, özgür."],
+      },
+    },
+  },
+  {
+    id: "nil",
+    displayName: "Nil Arslan",
+    username: "nilsquares",
+    letterboxd: "nilsquares",
+    age: 25,
+    city: "Ankara",
+    mode: "date",
+    photo: portrait("1520813792240-56fc4a3765a7"),
+    bio: {
+      en: "Architecture student at METU. I watch films for the set design and stay for the people. Will pause the film to point at a staircase.",
+      tr: "ODTÜ'de mimarlık öğrencisiyim. Filmleri set tasarımı için izliyorum, insanlar için kalıyorum. Bir merdiveni göstermek için filmi durdururum.",
+    },
+    favorites: [film("playtime"), film("the-grand-budapest-hotel"), film("amelie"), film("petite-maman")],
+    topFive: [film("playtime"), film("the-grand-budapest-hotel"), film("amelie"), film("petite-maman"), film("the-umbrellas-of-cherbourg")],
+    watchlist: [film("the-apartment"), film("mustang"), film("kosmos"), film("before-sunrise")],
+    directors: ["Jacques Tati", "Wes Anderson", "Céline Sciamma"],
+    genres: ["comedy", "romance", "drama"],
+    hotTake: {
+      en: "Playtime is the best film about architecture and also the funniest. Those are the same thing.",
+      tr: "Playtime mimarlık üzerine yapılmış en iyi film ve aynı zamanda en komiği. İkisi zaten aynı şey.",
+    },
+    lastWatched: { film: film("my-father-and-my-son"), rating: 4 },
+    doubleFeature: {
+      film: film("the-umbrellas-of-cherbourg"),
+      note: { en: "All the colours. Then hot chocolate on Tunalı.", tr: "Bütün renkler. Sonra Tunalı'da sıcak çikolata." },
+    },
+    eras: ["newwaves", "contemporary"],
+    vibes: ["cozy", "maximalist"],
+    createdAt: "2026-11-19T19:00:00.000Z",
+    persona: {
+      warmth: 0.85,
+      lines: {
+        en: ["The glass doors in Playtime: I've drawn that building three times for studio.", "Petite Maman is 72 minutes of perfection. Short films for long feelings.", "My Father and My Son made my whole family cry at once. Has a film ever done that to yours?"],
+        tr: ["Playtime'daki cam kapılar: O binayı stüdyo dersi için üç kez çizdim.", "Petite Maman 72 dakikalık bir kusursuzluk. Uzun duygular için kısa filmler.", "Babam ve Oğlum bütün ailemi aynı anda ağlattı. Seninkine bunu yapan bir film oldu mu?"],
+      },
+    },
+  },
+  {
+    id: "marcus",
+    displayName: "Marcus Bell",
+    username: "marcusprograms",
+    letterboxd: "marcusprograms",
+    age: 33,
+    city: "Istanbul",
+    mode: "both",
+    photo: portrait("1566492031773-4f4e44671857"),
+    bio: {
+      en: "Festival programmer from Rotterdam, in Istanbul for the spring festival season and staying for the ferries. Scouting Turkish films nobody abroad has seen yet.",
+      tr: "Rotterdam'dan festival programcısıyım; bahar festival sezonu için İstanbul'dayım, vapurlar için kalıyorum. Yurt dışında henüz kimsenin görmediği Türk filmlerinin peşindeyim.",
+    },
+    favorites: [film("moonlight"), film("a-separation"), film("close-up"), film("taste-of-cherry")],
+    topFive: [film("moonlight"), film("a-separation"), film("close-up"), film("taste-of-cherry"), film("certified-copy")],
+    watchlist: [film("burning-days"), film("about-dry-grasses"), film("my-father-and-my-son"), film("innocence")],
+    directors: ["Barry Jenkins", "Asghar Farhadi", "Abbas Kiarostami"],
+    genres: ["drama"],
+    hotTake: {
+      en: "The best Turkish films of the last decade barely got distributed abroad. That's on us programmers.",
+      tr: "Son on yılın en iyi Türk filmleri yurt dışında neredeyse hiç dağıtılmadı. Bu biz programcıların ayıbı.",
+    },
+    lastWatched: { film: film("the-wild-pear-tree"), rating: 5 },
+    doubleFeature: {
+      film: film("once-upon-a-time-in-anatolia"),
+      note: { en: "Night drive, headlights, apples rolling downhill. Then rakı.", tr: "Gece yolculuğu, farlar, yokuştan yuvarlanan elmalar. Sonra rakı." },
+    },
+    eras: ["eighties", "contemporary"],
+    vibes: ["cerebral", "melancholy"],
+    createdAt: "2026-11-22T19:00:00.000Z",
+    persona: {
+      warmth: 0.7,
+      lines: {
+        en: ["Close-Up is about wanting so badly to be someone that you become them for a while.", "Give me your three most underrated Turkish films. I'm literally taking notes.", "A Separation is a thriller where nobody is the villain. Hardest trick in cinema."],
+        tr: ["Close-Up, birisi olmayı o kadar çok istemek ki bir süreliğine o kişi oluvermek üzerine.", "Bana en hafife alınan üç Türk filmini söyle. Gerçekten not alıyorum.", "Bir Ayrılık, kimsenin kötü adam olmadığı bir gerilim. Sinemadaki en zor numara."],
+      },
+    },
+  },
+  {
+    id: "irem",
+    displayName: "İrem Kaplan",
+    username: "iremblue",
+    letterboxd: "iremblue",
+    age: 28,
+    city: "Izmir",
+    mode: "date",
+    photo: portrait("1438761681033-6461ffad8d80"),
+    bio: {
+      en: "Cellist with the state symphony in Izmir. I hear the score first and the film second. Kieślowski's blue is my favourite colour.",
+      tr: "İzmir'de devlet senfoni orkestrasında çellistim. Önce müziği, sonra filmi duyarım. Kieślowski'nin mavisi en sevdiğim renk.",
+    },
+    favorites: [film("three-colours-blue"), film("the-double-life-of-veronique"), film("call-me-by-your-name"), film("cinema-paradiso")],
+    topFive: [film("three-colours-blue"), film("the-double-life-of-veronique"), film("call-me-by-your-name"), film("cinema-paradiso"), film("portrait-of-a-lady-on-fire")],
+    watchlist: [film("carol"), film("phantom-thread"), film("la-chimera"), film("happy-together")],
+    directors: ["Krzysztof Kieślowski", "Luca Guadagnino", "Giuseppe Tornatore"],
+    genres: ["romance", "drama"],
+    hotTake: {
+      en: "The kissing montage at the end of Cinema Paradiso ruined every real kiss for me.",
+      tr: "Cinema Paradiso'nun sonundaki öpüşme montajı bütün gerçek öpücükleri benim için mahvetti.",
+    },
+    lastWatched: { film: film("the-worst-person-in-the-world"), rating: 4 },
+    doubleFeature: {
+      film: film("portrait-of-a-lady-on-fire"),
+      note: { en: "Vivaldi's Summer, then the sea at Karşıyaka.", tr: "Vivaldi'nin Yaz'ı, sonra Karşıyaka'da deniz." },
+    },
+    eras: ["eighties", "contemporary"],
+    vibes: ["romantic", "melancholy"],
+    createdAt: "2026-11-08T19:00:00.000Z",
+    persona: {
+      warmth: 0.75,
+      lines: {
+        en: ["Preisner's score for Véronique makes me cry in the first minute.", "Have you heard the Sufjan songs from Call Me by Your Name on headphones? Do it.", "One day I'd love to play live under a silent film. Sunrise, maybe."],
+        tr: ["Preisner'in Véronique müziği beni daha ilk dakikada ağlatıyor.", "Call Me by Your Name'deki Sufjan şarkılarını kulaklıkla dinledin mi? Dinle.", "Bir gün sessiz bir filme canlı eşlik etmek isterim. Belki Sunrise."],
+      },
+    },
+  },
 ];
 
 /** A ready-made profile used by "Use a sample profile" in onboarding. */
@@ -545,4 +940,5 @@ export const SAMPLE_PROFILE_DRAFT = {
   hotTake: "The best film score of all time is the silence in the last ten minutes of Stalker.",
   lastWatched: { film: film("burning"), rating: 4.5 },
   doubleFeature: { film: film("chungking-express"), note: "California Dreamin' on repeat." },
+  watchlist: [film("about-dry-grasses"), film("perfect-days"), film("happy-together"), film("kosmos")],
 };

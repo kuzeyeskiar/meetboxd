@@ -2,7 +2,8 @@
 
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
-import type { Mode } from "@/lib/types";
+import { filmTitle, filmTitleLang, personLang } from "@/lib/locale-text";
+import type { Film, Mode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 // -- Button -------------------------------------------------------------------
@@ -140,6 +141,30 @@ export function FilmRating({ film, className }: { film: { imdbRating?: number; t
 /** `WONG KAR-WAI · 2000` (director when known, else the year alone). */
 export function filmCaption(f: { director?: string; year: number }) {
   return f.director ? `${f.director} · ${f.year}` : String(f.year || "");
+}
+
+/** `lang` for a caption led by the director's name (Turkish directors keep their İ). */
+export function captionLang(f: { director?: string }) {
+  return personLang(f.director ?? "");
+}
+
+/** A film's title in the UI language (Turkish films by their original title in TR), cased by its own language. */
+export function FilmTitle({ film, className }: { film: Pick<Film, "title" | "originalTitle" | "country">; className?: string }) {
+  const { locale } = useI18n();
+  return (
+    <span lang={filmTitleLang(film, locale)} className={className}>
+      {filmTitle(film, locale)}
+    </span>
+  );
+}
+
+/** A person's name, cased by the name's language (`ZEYNEP DEMİR` in every UI). */
+export function PersonName({ name, className }: { name: string; className?: string }) {
+  return (
+    <span lang={personLang(name)} className={className}>
+      {name}
+    </span>
+  );
 }
 
 // -- Wordmark -------------------------------------------------------------------

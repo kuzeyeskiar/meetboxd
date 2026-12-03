@@ -22,9 +22,11 @@ export function searchCatalog(query: string, limit = 24): Film[] {
   const terms = q.split(" ");
   const scored = FILMS.map((f) => {
     const title = normalize(f.title);
-    const hay = `${title} ${normalize(f.director)} ${f.year}`;
+    const original = f.originalTitle ? normalize(f.originalTitle) : "";
+    const hay = `${title} ${original} ${normalize(f.director)} ${f.year} ${normalize(f.country ?? "")}`;
     if (!terms.every((t) => hay.includes(t))) return null;
-    const score = (title.startsWith(q) ? 3 : 0) + (title.includes(q) ? 2 : 0) + (normalize(f.director).includes(q) ? 1 : 0);
+    const score =
+      (title.startsWith(q) || original.startsWith(q) ? 3 : 0) + (title.includes(q) || original.includes(q) ? 2 : 0) + (normalize(f.director).includes(q) ? 1 : 0);
     return { f, score };
   }).filter((x): x is { f: Film; score: number } => x !== null);
   return scored

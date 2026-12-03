@@ -9,10 +9,11 @@ import { useMediaQuery } from "@/lib/hooks";
 import { useI18n } from "@/lib/i18n";
 import { portraitLoader } from "@/lib/images";
 import type { Profile } from "@/lib/types";
+import { cityLabel, personLang } from "@/lib/locale-text";
 import { cn, filmKey, lt } from "@/lib/utils";
 import { Portrait } from "../ui/Portrait";
 import { Poster } from "../ui/Poster";
-import { filmCaption, MatchBlock, Mono, modeText } from "../ui/primitives";
+import { captionLang, filmCaption, FilmTitle, MatchBlock, Mono, modeText } from "../ui/primitives";
 
 /** Two-digit index, the dossier's numbering style: 01, 02 … */
 export const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -21,15 +22,15 @@ export const pad2 = (n: number) => String(n).padStart(2, "0");
 // Identity
 
 export function NameBlock({ profile, compat, className }: { profile: Profile; compat: Compatibility | null; className?: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <div className={cn("flex items-center gap-4 border-t border-line px-4 py-4 sm:px-5", className)}>
       <div className="min-w-0 flex-1">
-        <h2 className="display line-clamp-2 text-[2.15rem] break-words text-paper sm:line-clamp-1 sm:text-[clamp(2.6rem,3.7vw,3.9rem)]" title={`${profile.displayName}, ${profile.age}`}>
+        <h2 lang={personLang(profile.displayName)} className="display line-clamp-2 text-[2.15rem] break-words text-paper sm:line-clamp-1 sm:text-[clamp(2.6rem,3.7vw,3.9rem)]" title={`${profile.displayName}, ${profile.age}`}>
           {profile.displayName}, <span className="tabular-nums">{profile.age}</span>
         </h2>
         <p className="mono mt-1.5 truncate text-[12px] sm:text-[13px]">
-          {profile.city} · {modeText(profile.mode, t)}
+          {cityLabel(profile.city, locale)} · {modeText(profile.mode, t)}
         </p>
       </div>
       {compat && (
@@ -77,7 +78,7 @@ export function FavoritesCell({ profile, compat, className, preload = false }: {
                 </span>
               )}
             </div>
-            <p className="mono mt-2 line-clamp-2 text-[9.5px] tracking-[0.03em] sm:text-[11.5px]" title={`${f.title} (${f.year})`}>
+            <p lang={captionLang(f)} className="mono mt-2 line-clamp-2 text-[9.5px] tracking-[0.03em] sm:text-[11.5px]" title={`${f.title} (${f.year})`}>
               {filmCaption(f)}
             </p>
           </li>
@@ -166,7 +167,7 @@ export function DirectorTile({ name, shared = false }: { name: string; shared?: 
         )}
         <span className="pointer-events-none absolute inset-0 media-edge" aria-hidden />
       </div>
-      <figcaption className="mt-2 font-mono text-[11px] leading-[1.25] tracking-[0.05em] text-paper/85 uppercase sm:text-[12px]">{name}</figcaption>
+      <figcaption lang={personLang(name)} className="mt-2 font-mono text-[11px] leading-[1.25] tracking-[0.05em] text-paper/85 uppercase sm:text-[12px]">{name}</figcaption>
     </figure>
   );
 }
@@ -182,7 +183,7 @@ export function DoubleFeatureCell({ profile, className }: { profile: Profile; cl
         <Poster film={pick.film} className="w-20 sm:w-24" sizes="96px" />
         <div className="min-w-0">
           <p className="display text-[1.9rem] text-paper">
-            {pick.film.title} <span className="tabular-nums">({pick.film.year})</span>
+            <FilmTitle film={pick.film} /> <span className="tabular-nums">({pick.film.year})</span>
           </p>
           {note && <p className="mt-2 text-[15px] leading-snug text-paper/85">“{note}”</p>}
         </div>

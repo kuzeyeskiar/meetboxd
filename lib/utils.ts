@@ -10,12 +10,16 @@ export function lt(text: LocalizedText | undefined, locale: Locale): string {
   return typeof text === "string" ? text : text[locale] ?? text.en;
 }
 
+/** Letters that don't decompose under NFD: Turkish dotless ı, Polish ł, Nordic ø/æ, German ß. */
+export function foldLetters(s: string): string {
+  return s.replace(/ı/g, "i").replace(/İ/g, "I").replace(/[łŁ]/g, (c) => (c === "ł" ? "l" : "L")).replace(/ø/g, "o").replace(/Ø/g, "O").replace(/æ/g, "ae").replace(/Æ/g, "AE").replace(/ß/g, "ss");
+}
+
 /** Lower-case, accent-free, punctuation-free — for search and fuzzy equality. */
 export function normalize(s: string): string {
-  return s
+  return foldLetters(s)
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/ı/g, "i")
     .toLowerCase()
     .replace(/[^a-z0-9½]+/g, " ")
     .trim();
