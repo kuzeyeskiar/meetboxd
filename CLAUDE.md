@@ -1,29 +1,31 @@
-# Meetboxd — Project Instructions for Claude (Cloud & Local)
+# Meetboxd — Project & Art Direction Instructions (Cloud & Local)
 
-Meetboxd is a cinephile social & dating web app (Letterboxd taste matching meets MUBI editorial cinema meets Hinge card craft).
+Meetboxd is a cinephile social & dating web app built with a strict **MUBI × Swiss International Brutalist Cinema** visual system.
 
-## Mandatory Skills & Agents (Repo-Local)
-This repository ships curated UI/UX, anti-AI-slop, and Emil Kowalski design-engineering skills inside `.claude/skills/` and specialized subagents inside `.claude/agents/` so **both Claude Cloud and Local Claude Code sessions** produce agency-grade craft.
+## 1. Visual Ground Truth (MUST READ FIRST)
+Before touching ANY UI, CSS, font, or layout file, **open and visually inspect BOTH approved reference mockups** using `Read`:
+1. `docs/design-reference/landing-reference.jpg` — Approved Landing Page architecture & typography.
+2. `docs/design-reference/discover-reference.jpg` — Approved Discover (`/discover`) full-viewport architectural dossier layout.
 
-Before making ANY UI, layout, typography, CSS, or animation change, **read the relevant `SKILL.md` files from `.claude/skills/`**:
-- **Art Direction & Anti-AI-Slop:** `.claude/skills/genjutsu/SKILL.md`, `.claude/skills/soft-skill/SKILL.md`, `.claude/skills/taste-skill/SKILL.md`, `.claude/skills/frontend-design/SKILL.md`, `.claude/skills/redesign-skill/SKILL.md`, `.claude/skills/design-dna/SKILL.md`
-- **Design Engineering & Motion (Emil Kowalski):** `.claude/skills/emil-design-eng/SKILL.md`, `.claude/skills/make-interfaces-feel-better/SKILL.md`, `.claude/skills/animate/SKILL.md`, `.claude/skills/choreograph/SKILL.md`, `.claude/skills/gestures/SKILL.md`, `.claude/skills/mobile-native/SKILL.md`, `.claude/skills/review-animations/SKILL.md`, `.claude/skills/improve-animations/SKILL.md`, `.claude/skills/animation-performance/SKILL.md`, `.claude/skills/break-ui/SKILL.md`, `.claude/skills/fix-layout-shift/SKILL.md`
+Also consult the design-engineering and anti-AI-slop skills in `.claude/skills/` (`genjutsu`, `taste-skill`, `emil-design-eng`, `make-interfaces-feel-better`, `animate`, `gestures`, `mobile-native`, `break-ui`, `fix-layout-shift`). Note: where any generic skill mentions serif fonts, amber palettes, or rounded cards, **the visual rules below and `docs/design-reference/*.jpg` strictly override them.**
 
-Use the repo-local subagents when appropriate:
-- `design-director` (`.claude/agents/design-director.md`) for visual direction and redesign decisions.
-- `visual-qa-critic` (`.claude/agents/visual-qa-critic.md`) to audit rendered UI, posters, responsiveness, and zero-AI-slop compliance before finishing.
+## 2. Locked Design System (Zero Deviation)
+- **Surfaces (100% Flat Matte — ZERO Gradients / ZERO Glows / ZERO Glassmorphism):**
+  - Primary canvas: `#090909` (pure matte carbon black)
+  - Elevated cell / secondary fill: `#111111` / `#141414`
+  - Structural grid lines: `1px solid #262626` (hover/emphasis: `#3A3A3A`)
+  - **BANNED:** radial glows, ambient halos, `backdrop-blur` frosted pills, copper/amber/brown/gold hues, drop shadows, and rounded SaaS/Tinder pill cards (`rounded-3xl`, `rounded-full` pills). Use sharp **`0px` architectural corners** (at most `2px` where strictly necessary) like a 35mm contact sheet.
+- **Single Signal Accent Color:**
+  - **MUBI Cobalt Blue: `#0038FF`** (hover `#1A4DFF`, text on accent `#FFFFFF`) — 100% flat solid rectangular blocks (`87% MATCH`, `BUILD YOUR FOUR ->`, `[ LIKE -> ]`, active tab indicator). Never gradient, never glowing.
+- **Typography (3-Tier Swiss Cinema System — ZERO Serif Fonts):**
+  - **Display (`--font-display`):** Heavy condensed uppercase grotesque (e.g. `@fontsource/barlow-condensed` 800 / `@fontsource/anton` / `@fontsource/archivo-narrow` 800, tight tracking `-0.02em` to `-0.03em`, tight line-height `0.92`, uppercase) for `MEETBOXD` wordmark, hero display headlines (`FIND SOMEONE WHO STAYS FOR THE CREDITS.`), and profile dossier names (`DEFNE AYDIN, 27`). **Remove Instrument Serif completely.**
+  - **Body / Quotes (`--font-sans`):** Crisp geometric grotesque (`@fontsource-variable/geist`, `#F5F5F3`).
+  - **Technical Metadata (`--font-mono`):** Uppercase monospace (`@fontsource-variable/geist-mono` or crisp mono stack, `11px–12px`, `letter-spacing: 0.06em`, `tabular-nums`, `#8A8A8E`) for index numbers (`01 /`), cities, film directors + years (`WONG KAR-WAI · 2000`), queue counts, and navigation tags.
+- **Layout Architecture (Kill the "Floating Card in Empty Black Void"):**
+  - **Landing (`/`):** Match `docs/design-reference/landing-reference.jpg` — full-width `1px` bordered masthead (`MEETBOXD` | `ISTANBUL · 86 FILMS · 58 AUTEURS` | `TR / EN` | white rectangular `ENTER` button), monumental full-width condensed uppercase headline band, 2-column `1px`-divided split showcase (left: flush 35mm portrait + bottom metadata bar with solid `#0038FF` `87% MATCH` block; right: 4 sharp `2:3` posters with monospace director/year + `1px` rule + quote + solid `#0038FF` `BUILD YOUR FOUR ->` button), and bottom `NOW SCREENING · ISTANBUL` film-frame strip.
+  - **Discover (`/discover`):** Match `docs/design-reference/discover-reference.jpg` — on desktop (`lg+`), render a **full-viewport 2-column Swiss architectural dossier** (Left column: flush portrait + `DEFNE AYDIN, 27` & solid `#0038FF` `87% MATCH` bar + sharp 4-cell grid action bar `[ <- PASS ] [ ^ DOUBLE FEATURE ] [ FULL DOSSIER ] [ LIKE -> ]`; Right column: `1px`-subdivided taste dossier showing Four Favorites `2:3` posters, Hot Take, flat horizontal compatibility bars, Shared Auteurs portraits, and Double Feature film). On mobile (`<lg`), adapt cleanly into a sharp-edged vertical/swipeable brutalist dossier with tactile drag physics and sticky bottom `1px`-grid action bar.
+  - Apply the exact same `#090909` + `1px #262626` + `#0038FF` + Condensed Grotesque / Geist / Monospace architectural system across **Onboarding, MatchModal, Matches/Chat, FilterSheet, Profile, and Share Card**.
 
-## Non-Negotiable Visual & Product Standards
-1. **Zero AI Slop:**
-   - NEVER use circular percentage rings (`87%`, `91%` SVG donut rings) for taste compatibility. Use subtle, editorial typography (e.g., compact tabular match pill or cinema ticket stub metadata).
-   - NEVER nest heavy bordered boxes inside bordered cards ("box-in-box" SaaS look). Use calm tonal contrast, hairline borders (`rgba(255,255,255,0.08)`), and generous whitespace.
-   - NEVER use geometric placeholder SVGs as movie posters or letter-monogram circles (`DA`, `MK`) as primary profile photos.
-2. **Real Cinema Data & Imagery:**
-   - Movies, directors, release years, runtimes, and poster art must be real cinema titles with genuine `2:3` poster photography (via TMDB/IMDb/Wikidata/OMDb or curated verified high-res poster URLs with resilient fallback).
-   - User profiles should feel like real cinephiles with editorial portrait photography, film taste prompts, Four Favorites poster strip, and shared-director / shared-film chemistry.
-3. **Editorial Cinema Aesthetic (MUBI × Criterion × Hinge):**
-   - Deep darkroom cinema canvas (warm charcoal/obsidian, never flat generic Tailwind slate/gray), tactile typography pairing (editorial serif display + crisp sans + tabular numerals), razor-sharp `2:3` movie posters with subtle hairline edges, and mobile-native touch ergonomics.
-4. **Engineering & Next.js 16 Rules:**
-   - Follow `AGENTS.md` for Next.js 16 breaking changes (`node_modules/next/dist/docs/`).
-   - Ensure `npm run build`, typecheck, and `npm test` pass cleanly with zero Next.js dev overlay issues (`cacheComponents` / instant validation warnings must be resolved cleanly).
-   - Never commit secrets or API keys; keep optional API keys in `.env.example`.
+## 3. Data & Engineering Standards
+- Preserve the verified real IMDb/TMDB film catalog (`data/films.ts`), 58 director portraits (`data/taxonomy.ts`), `/api/cinema/search` live search, and 14 Unsplash cinephile portraits (`data/profiles.ts`).
+- Follow `AGENTS.md` for Next.js 16 rules. Keep root layout SSR-safe (`0` Next.js dev overlay issues, `0` console errors, `typecheck` + `vitest` + `eslint` + `next build` green).
