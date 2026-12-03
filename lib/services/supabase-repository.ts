@@ -258,6 +258,13 @@ export class SupabaseRepository implements MeetboxdRepository {
     if (error) throw error;
   }
 
+  async restore(snapshot: Snapshot): Promise<Snapshot> {
+    // Matches and messages belong to two people: only the profile and filters are yours to restore.
+    if (snapshot.profile) await this.saveProfile(snapshot.profile);
+    await this.saveFilters(snapshot.filters);
+    return this.load();
+  }
+
   async clearAll(): Promise<void> {
     const me = await this.ensureUser();
     await this.db.from("profiles").delete().eq("id", me);

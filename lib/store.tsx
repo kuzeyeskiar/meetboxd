@@ -39,6 +39,8 @@ interface StoreValue extends Snapshot {
   /** Revert the last swipe if it didn't make a match. Resolves to the profile id brought back. */
   undoLastSwipe: () => Promise<string | null>;
   clearAll: () => Promise<void>;
+  /** Restore a JSON backup (`lib/backup.ts`). */
+  restore: (snapshot: Snapshot) => Promise<void>;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -318,6 +320,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await repo?.clearAll();
   }, [repo]);
 
+  const restore = useCallback(
+    async (snapshot: Snapshot) => {
+      timers.current.forEach(clearTimeout);
+      timers.current.clear();
+      setTyping({});
+      const next = repo ? await repo.restore(snapshot) : snapshot;
+      setState(next);
+    },
+    [repo],
+  );
+
   // A real backend may not store a score on the match row; fill it from the engine.
   const matches = useMemo(
     () => state.matches.map((m) => (m.score ? m : { ...m, score: compatMap.get(m.profileId)?.score ?? 0 })),
@@ -351,6 +364,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     undoable,
     undoLastSwipe,
     clearAll,
+    restore,
   };
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

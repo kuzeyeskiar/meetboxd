@@ -9,7 +9,8 @@ import { genreLabel } from "@/data/taxonomy";
 import { computeCompatibility, suggestFirstDateFilm, type DateFilmReason } from "@/lib/compatibility";
 import { describeHighlight } from "@/lib/highlights";
 import { useI18n } from "@/lib/i18n";
-import { canvasToBlob, renderShareCard } from "@/lib/share-card";
+import { matchCardInput } from "@/lib/match-card";
+import { renderShareCard, saveCanvas } from "@/lib/share-card";
 import type { Match, Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { FitText } from "../ui/FitText";
@@ -204,14 +205,11 @@ function MatchScreen({ match, me, them, onClose }: { match: Match; me: Profile; 
 }
 
 function SharePanel({ me, them, score }: { me: Profile; them: Profile; score: number }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [preview, setPreview] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const shareText = t.match.shareText(me.displayName, them.displayName, score);
-  const input = useMemo(
-    () => ({ me, them, score, title: t.match.title, youLabel: t.match.you, footer: t.card.match, percent: t.common.percent(score), fourLabel: t.card.fourFavorites }),
-    [me, them, score, t],
-  );
+  const input = useMemo(() => matchCardInput(me, them, score, t, locale), [me, them, score, t, locale]);
 
   useEffect(() => {
     let alive = true;
@@ -223,25 +221,7 @@ function SharePanel({ me, them, score }: { me: Profile; them: Profile; score: nu
     };
   }, [input]);
 
-  const download = async () => {
-    const canvas = await renderShareCard(input);
-    const blob = await canvasToBlob(canvas);
-    const file = new File([blob], "meetboxd-double-feature.png", { type: "image/png" });
-    if (navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], text: shareText });
-        return;
-      } catch {
-        /* cancelled: fall through to download */
-      }
-    }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = file.name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+  const download = async () => saveCanvas(await renderShareCard(input), "meetboxd-double-feature.png", shareText);
 
   const copy = async () => {
     try {

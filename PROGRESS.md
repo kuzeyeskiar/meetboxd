@@ -9,8 +9,8 @@ Live checklist for `OVERNIGHT_MASTER_SPEC.md`. Each phase ends with `npm run typ
 | 3 | `/archive` Screening Room, Film Dossier, Auteur Dossier, 4-tab nav | ✅ Done |
 | 4 | Watchlist overlap, city filter, undo, keyboard HUD | ✅ Done |
 | 5 | Screening invites (`.ics`), icebreakers, unmatch, match search/sort | ✅ Done |
-| 6 | In-place profile editor, JSON backup, `/u/[username]`, 4:5 dossier PNG | ⏳ Next |
-| 7 | Supabase completeness, `/auth`, OG image, manifest, `DEPLOYMENT.md` | ☐ |
+| 6 | In-place profile editor, JSON backup, `/u/[username]`, 4:5 dossier PNG | ✅ Done |
+| 7 | Supabase completeness, `/auth`, OG image, manifest, `DEPLOYMENT.md` | ⏳ Next |
 | 8 | 90+ tests, image audit, lint/build, visual QA, `OVERNIGHT_REPORT.md` | ☐ |
 
 ## Phase 1 — Expanded world & Turkish cinema catalog
@@ -71,3 +71,14 @@ Live checklist for `OVERNIGHT_MASTER_SPEC.md`. Each phase ends with `npm run typ
 - **Unmatch** with a confirmation strip (`[ KEEP ] [ CONFIRM UNMATCH ]`); conversations and pending simulated replies go with it, the swipe stays so they don't return to the deck.
 - **Match list**: search by name/username and `ALL · UNREAD · DOUBLE FEATURE ★` tabs with counts; invite previews in the list.
 - Tests: 108 passing (`tests/invite.test.ts`: helpers, ICS, simulator, icebreakers).
+
+## Phase 6 — Profile editor, public dossier & share cards
+
+- **`/profile` edits in place** (`components/profile/ProfileEditor.tsx`): ten numbered 1px rows (Identity & portrait upload, Looking for, Four Favorites, Top five, Watchlist, Favorite directors, Genres, Hot take, Last watched + half-star rating, Double Feature + note). `[ EDIT ]` opens the editor inside the row, `[ SAVE → ]` writes only that part (validation as in onboarding); matches and chats are never touched. The step-by-step onboarding editor is still one link away.
+- **JSON backup** (`lib/backup.ts`): `[ EXPORT JSON BACKUP ]` / `[ IMPORT JSON BACKUP ]` with format + version checks, tolerant of older backups and malformed rows; `restore()` in both repositories (local restores everything; Supabase restores what you own).
+- **`/u/[username]`** (`components/public/PublicDossier.tsx`): a read-only Cinephile Taste Dossier for any seed (`/u/defne` or `/u/defnefilms`) or your own username; the CTA adapts: build your Four (visitor) · see full compatibility (member, opens the dossier sheet) · edit (you). Top five, watchlist, last watched, Letterboxd link, `THIS IS YOUR PUBLIC DOSSIER` tag on your own.
+- **Share cards** (`lib/share-card.ts`, 1080×1350):
+  - *Match Card* now carries the films you share in the cobalt band; downloadable from the match screen and from the chat intro (`[ MATCH CARD .PNG ]`).
+  - *Personal Taste Dossier*: `MEETBOXD // DOSSIER`, portrait, name + city · mode, hot take, Four Favorites with `DIRECTOR · YEAR`, three auteurs (grayscale), cobalt tagline footer. `[ DOWNLOAD 4:5 DOSSIER PNG ]` + public link + copy on `/profile`.
+  - All canvas text goes through `upper()` with the right language (`DENİZ`, `İSTANBUL`).
+- Tests: 112 passing (`tests/backup.test.ts`).

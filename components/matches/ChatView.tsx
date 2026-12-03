@@ -11,6 +11,8 @@ import { describeHighlight } from "@/lib/highlights";
 import { formatClock, formatRelative, useI18n } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { personLang } from "@/lib/locale-text";
+import { matchCardInput } from "@/lib/match-card";
+import { renderShareCard, saveCanvas } from "@/lib/share-card";
 import type { Film, Message, Profile } from "@/lib/types";
 import { cn, filmKey, uniqueBy } from "@/lib/utils";
 import { ProfileDetail } from "../discover/ProfileDetail";
@@ -148,7 +150,12 @@ export function ChatView({ matchId }: { matchId: string }) {
       {/* Messages */}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 lg:px-8">
         <div className="mx-auto flex max-w-2xl flex-col gap-1.5">
-          <MatchIntro them={them} matchedAt={match.createdAt} highlight={c?.highlights[0] ? describeHighlight(c.highlights[0], t, locale) : null} />
+          <MatchIntro
+            them={them}
+            matchedAt={match.createdAt}
+            highlight={c?.highlights[0] ? describeHighlight(c.highlights[0], t, locale) : null}
+            onCard={async () => saveCanvas(await renderShareCard(matchCardInput(me, them, match.score, t, locale)), `meetboxd-${me.username}-x-${them.username}.png`)}
+          />
           {thread.map((m, i) => (
             <Bubble
               key={m.id}
@@ -284,11 +291,12 @@ export function ChatView({ matchId }: { matchId: string }) {
   );
 }
 
-function MatchIntro({ them, matchedAt, highlight }: { them: { displayName: string; favorites: Film[] }; matchedAt: string; highlight: string | null }) {
+function MatchIntro({ them, matchedAt, highlight, onCard }: { them: { displayName: string; favorites: Film[] }; matchedAt: string; highlight: string | null; onCard: () => void }) {
   const { t, locale } = useI18n();
+  const [busy, setBusy] = useState(false);
   return (
-    <div className="mb-8 border border-line p-4">
-      <Mono>
+    <div className="relative mb-8 border border-line p-4">
+      <Mono className="sm:pr-48">
         {t.chat.matchedOn(formatRelative(matchedAt, locale))}
         {highlight && <span className="text-paper">{" // "}{highlight}</span>}
       </Mono>
@@ -299,6 +307,21 @@ function MatchIntro({ them, matchedAt, highlight }: { them: { displayName: strin
           </FilmButton>
         ))}
       </div>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            await onCard();
+          } finally {
+            setBusy(false);
+          }
+        }}
+        className="press mt-3 inline-flex h-10 items-center border border-line px-3 font-mono text-[10.5px] tracking-[0.06em] text-paper uppercase hover:border-line-strong hover:bg-card disabled:opacity-50 sm:absolute sm:top-3 sm:right-3 sm:mt-0"
+      >
+        [ {t.chat.matchCard} ]
+      </button>
     </div>
   );
 }

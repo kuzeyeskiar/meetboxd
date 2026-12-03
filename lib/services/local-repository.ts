@@ -102,6 +102,12 @@ export class LocalRepository implements MeetboxdRepository {
     this.write();
   }
 
+  async restore(snapshot: Snapshot): Promise<Snapshot> {
+    this.state = structuredClone(snapshot);
+    this.write();
+    return structuredClone(this.state);
+  }
+
   async clearAll(): Promise<void> {
     this.state = empty();
     try {

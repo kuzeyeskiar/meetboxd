@@ -28,6 +28,12 @@ export interface MeetboxdRepository {
   /** Forget one swipe (Undo). Callers only undo swipes that didn't make a match. */
   undoSwipe(profileId: string): Promise<void>;
   clearAll(): Promise<void>;
+  /**
+   * Replace local state with a backup. The local backend restores everything;
+   * a real backend restores what the user owns (profile, filters) and returns
+   * the snapshot it actually holds afterwards.
+   */
+  restore(snapshot: Snapshot): Promise<Snapshot>;
   /** Live inbound messages (Supabase realtime). Returns an unsubscribe fn. */
   subscribe?(onMessage: (message: Message) => void): () => void;
 }
